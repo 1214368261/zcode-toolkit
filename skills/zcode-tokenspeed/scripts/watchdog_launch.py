@@ -75,38 +75,55 @@ def _ps_literal(text: str) -> str:
     return str(text).replace("'", "''")
 
 
-def _cmd_invocation(python: str, script: Path, args: list[str]) -> str:
-    """拼出 ``cmd.exe /c`` 用的整条命令行。
+def _interpreter_arg_line(script: Path, args: list[str]) -> str:
+    """拼出计划任务 ``-Argument`` 用的参数行（不含解释器本身）。
 
-    采用 ``cmd /c ""解释器" "脚本" 参数"`` 这个经典双引号形式：外层那对引号让 cmd 把中间
-    整段当作一条命令，这样即使解释器或脚本路径含空格（``C:\\Program Files\\...``）也不会
-    被拆开——而任务计划的 ``-Execute`` 不会替我们给含空格的路径补引号。
+    这里刻意**不再**包一层 ``cmd.exe /c``。任务计划把 ``-Execute`` 直接当进程启动，
+    而 ``New-ScheduledTaskSettingsSet -Hidden`` 只隐藏计划任务列表里的条目，管不到
+    ``cmd.exe`` 自己分配的控制台窗口——于是每次会话启动都会闪一个黑框。改为把无控制台的
+    ``pythonw.exe`` 作为宿主后，参数行只剩「脚本 + 参数」，含空格的项逐项加双引号
+    （``-Execute`` 不会替我们给含空格的路径补引号）。
 
-    :param python: 解释器路径。
     :param script: 待执行的脚本路径。
     :param args: 传给脚本的参数列表。
-    :return: 形如 ``/c ""C:\\py\\python.exe" "C:\\a b\\x.py" --want=k=on"`` 的字符串。
+    :return: 形如 ``"C:\\a b\\x.py" --want=k=on`` 的字符串（不含外层引号，也不含解释器）。
     """
-    parts = [f'"{python}"', f'"{script}"', *[f'"{a}"' if " " in a or not a else a for a in args]]
-    return '/c "' + " ".join(parts) + '"'
+    parts = [f'"{script}"', *[f'"{a}"' if " " in a or not a else a for a in args]]
+    return " ".join(parts)
+
+
+def _consoleless_python(python: str) -> str:
+    """把解释器换成同目录下的 ``pythonw.exe``，让它不分配控制台窗口。
+
+    ``python.exe`` 是控制台程序，即使由任务计划直接启动也会新建一个控制台；
+    ``pythonw.exe`` 是同一份解释器的 GUI 版本，根本不分配控制台，``print`` 输出会被丢弃
+    （调用方一律用 ``capture_output`` 写文件，不依赖 stdout）。
+
+    :param python: 原解释器路径。
+    :return: 同目录下存在的 ``pythonw.exe`` 路径；不存在时原样返回 ``python``（唯一安全退路）。
+    """
+    runner = Path(python).with_name("pythonw.exe")
+    return str(runner) if runner.exists() else python
 
 
 def _register_and_start(name: str, python: str, script: Path, args: list[str], cwd: Path) -> bool:
     """注册一条无触发器的计划任务并立刻手动启动一次。
 
+    宿主固定为无控制台的 ``pythonw.exe``（见 :func:`_consoleless_python`）：``-Hidden``
+    只能隐藏计划任务条目，隐藏不了 ``cmd.exe`` 新建的控制台，所以不再经过 ``cmd /c``。
+
     :param name: 任务名，来自 :func:`task_name`。
-    :param python: 解释器路径。
+    :param python: 解释器路径（内部会换成同目录的 ``pythonw.exe``）。
     :param script: 待执行的脚本路径。
     :param args: 传给脚本的参数列表（已含 ``--task-name=``）。
     :param cwd: 工作目录。
     :return: True 表示注册且启动成功；False 表示失败（调用方应退回到普通 detached 启动）。
     """
-    system_root = os.environ.get("SystemRoot", r"C:\Windows")
-    cmd_exe = Path(system_root) / "System32" / "cmd.exe"
+    host = _consoleless_python(str(python))
     ps = (
         "$ErrorActionPreference='Stop';"
-        f"$a=New-ScheduledTaskAction -Execute '{_ps_literal(cmd_exe)}'"
-        f" -Argument '{_ps_literal(_cmd_invocation(python, script, args))}'"
+        f"$a=New-ScheduledTaskAction -Execute '{_ps_literal(host)}'"
+        f" -Argument '{_ps_literal(_interpreter_arg_line(script, args))}'"
         f" -WorkingDirectory '{_ps_literal(cwd)}';"
         "$s=New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries"
         " -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)"

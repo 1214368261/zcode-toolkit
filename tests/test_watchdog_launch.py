@@ -9,6 +9,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 import tokenize
 import unittest
 from pathlib import Path
@@ -48,15 +49,24 @@ class TestPowerShellLiteral(unittest.TestCase):
         self.assertEqual(wl._ps_literal("C:\\a b\\c"), "C:\\a b\\c")
 
 
-class TestCmdInvocation(unittest.TestCase):
-    def test_quotes_spaced_paths(self):
-        line = wl._cmd_invocation(
-            "C:\\Program Files\\Py\\python.exe", Path("C:\\a b\\watch.py"), ["--want=x=on"]
-        )
-        self.assertTrue(line.startswith('/c "'))
-        self.assertIn('"C:\\Program Files\\Py\\python.exe"', line)
-        self.assertIn('"C:\\a b\\watch.py"', line)
-        self.assertTrue(line.endswith('"'))
+class TestInterpreterArgLine(unittest.TestCase):
+    def test_script_quoted_and_spaced_args_quoted(self):
+        line = wl._interpreter_arg_line(Path(r"C:\a b\watch.py"), ["--want=x=on", "--name=a b"])
+        self.assertEqual(line, r'"C:\a b\watch.py" --want=x=on "--name=a b"')
+        self.assertNotIn("/c", line)
+
+
+class TestConsolelessPython(unittest.TestCase):
+    def test_prefers_sibling_pythonw(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runner = Path(tmp) / "pythonw.exe"
+            runner.write_bytes(b"")
+            self.assertEqual(wl._consoleless_python(str(Path(tmp) / "python.exe")), str(runner))
+
+    def test_falls_back_when_pythonw_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plain = str(Path(tmp) / "python.exe")
+            self.assertEqual(wl._consoleless_python(plain), plain)
 
 
 class TestConsumeTaskName(unittest.TestCase):
