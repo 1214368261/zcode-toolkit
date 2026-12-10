@@ -88,6 +88,16 @@ class TestCliFeatures(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertEqual(read_entry(self.asar, ENTRY).decode(), BASE)
 
+    def test_check_without_switches_remembers_state(self):
+        """`--features-check` 不重复传开关时必须靠 state.json 记住上次装了哪些。"""
+        base = ["--features-table", str(self.table)]
+        self.assertEqual(self._cli("--features", SW, *base).returncode, 0)
+        r = self._cli("--features-check", *base)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertEqual(self._cli("--features-revert", *base).returncode, 0)
+        r = self._cli("--features-check", *base)
+        self.assertEqual(r.returncode, 11, r.stdout)
+
     def test_unknown_switch_is_rejected(self):
         r = self._cli("--features", "nope", "--features-table", str(self.table))
         self.assertEqual(r.returncode, 3, r.stdout)

@@ -1516,6 +1516,18 @@ failed = []      耗时 1.04 s      verify(base_text=…) = []
 
 `python -m unittest discover -s tests` → **330 tests，仅 3 个既有 POSIX 用例失败**（`test_sh_is_invokable_from_multiple_cwds`，Windows 上 `./run.sh` 跑不起来，与本改动无关）；跳过 6 个。新增用例 48 个全绿：`test_table_asset` 5 / `test_patch_table` 7 / `test_engine_locate` 7 / `test_engine_apply` 8 / `test_engine_entry` 3 / `test_feature_table` 7 / `test_cli_features` 6 / `test_manifests` 5。
 
+### 9.7b 真实体积端到端（临时目录，269.5 MB asar，`_e2e/scale_e2e.py`）
+
+```
+[build]  269.5 MB                      1.1 s
+[apply]  rc=0  1.9 s  entry 051142ee → 387d9015
+[check]  rc=0  1.4 s  （0 = on）
+[revert] rc=0  0.8 s  entry 387d9015 → 051142ee
+[check]  rc=11 0.3 s  （11 = off）
+```
+
+这一轮抓到一个真 bug：`--features-check` 不重复传开关时 `enabled` 为空 → 期望产物退化成裸基线 → 刚打完也报 `stale`。修法是 `state.json` 增记 `switches`，check 缺省时回读；已加回归用例 `test_check_without_switches_remembers_state`。真实安装（389 MB）**仍未碰**。
+
 ### 9.8 尚未做（需要用户授权后才动）
 
 * 真实安装目录的端到端（会重写 `%LOCALAPPDATA%\Programs\ZCode\resources\app.asar`，并需要完全退出 ZCode）。
