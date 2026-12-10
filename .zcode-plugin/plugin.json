@@ -1,6 +1,6 @@
 {
   "name": "zcode-tokenspeed",
-  "version": "0.6.23",
+  "version": "0.7.0",
   "description": "ZCode 桌面客户端全方位原生体验增强套件：TPS 实时状态栏、提示词多模型智能润色、用量图表去截断与设置页模型拉取。内置客户端升级自动感知与无感自愈看护，全量幂等、安全可还原，支持按需逐项开关。",
   "author": {
     "name": "c80361619"
@@ -31,6 +31,42 @@
       "title": "增强提示词按钮",
       "description": "输入框旁「增强提示词」按钮：一键把草稿改写得更清晰具体，支持「恢复原文」；在按钮上**右键**可按供应商分组选择用哪个模型润色（选中即持久化，零重启生效）。默认开启；需要改写 app.asar，会在你完全退出 ZCode 时写入，下次启动可见。",
       "default": true
+    },
+    "tps_inline": {
+      "type": "boolean",
+      "title": "输入框内联 tok/s",
+      "description": "输入框旁内联显示本轮 tok/s、首 token 延迟与输出字数（表驱动，需重写 renderer bundle）。默认开启；会在你完全退出 ZCode 时写入，下次启动可见。",
+      "default": true
+    },
+    "ctx_panel": {
+      "type": "boolean",
+      "title": "上下文卡增强",
+      "description": "上下文容量卡补上 tok/s 换算、缓存命中与明细配色（表驱动）。默认开启；会在你完全退出 ZCode 时写入，下次启动可见。",
+      "default": true
+    },
+    "file_open": {
+      "type": "boolean",
+      "title": "文件用系统默认程序打开",
+      "description": "文件树与附件卡片上的「打开」按钮改用系统默认程序，点文件名仍是 ZCode 内置浏览（表驱动）。默认开启。",
+      "default": true
+    },
+    "sidebar_project": {
+      "type": "boolean",
+      "title": "侧栏项目增强",
+      "description": "项目可配色、任务区可拖拽排序、「重置排序」菜单项（表驱动）。默认开启。",
+      "default": true
+    },
+    "composer_badge": {
+      "type": "boolean",
+      "title": "输入框字数角标",
+      "description": "输入框右下角显示字数/行数，消息时间戳换算成相对时间（表驱动）。默认开启。",
+      "default": true
+    },
+    "session_actions": {
+      "type": "boolean",
+      "title": "会话操作增强",
+      "description": "消息下方「重试」按钮 + 任务右键「永久删除」（走官方 archive→delete 链路）。默认关闭：永久删除不可逆，确认要用再打开。",
+      "default": false
     }
   }
 }

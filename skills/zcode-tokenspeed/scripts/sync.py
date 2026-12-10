@@ -63,6 +63,13 @@ PATCHES = [
     ("tps_footer", ["--tps-footer"], True),
     ("enhance_prompt", ["--enhance-prompt"], True),
     ("model_puller", ["--model-puller"], True),
+    # 表驱动：6 个开关都是同一个 --features 参数族，逐个开关单独传，可叠加
+    ("tps_inline", ["--features", "tps_inline"], True),
+    ("ctx_panel", ["--features", "ctx_panel"], True),
+    ("file_open", ["--features", "file_open"], True),
+    ("sidebar_project", ["--features", "sidebar_project"], True),
+    ("composer_badge", ["--features", "composer_badge"], True),
+    ("session_actions", ["--features", "session_actions"], True),
 ]
 
 DETACHED_PROCESS = 0x00000008

@@ -93,6 +93,18 @@ class TestCliFeatures(unittest.TestCase):
         self.assertEqual(r.returncode, 3, r.stdout)
         self.assertIn("nope", r.stdout)   # 子进程 stdout 是 cp936，只断言 ASCII
 
+    def test_check_never_leaks_write_codes(self):
+        # 契约：写盘模式用 1–4，--features-check 只许出 0/11/12/13
+        bad = self.root / "bad.json"
+        data = json.loads(self.table.read_text(encoding="utf-8"))
+        data["baseSha"] = "0" * 64
+        bad.write_text(json.dumps(data), encoding="utf-8")
+        r = self._cli("--features", SW, "--features-table", str(bad))
+        self.assertEqual(r.returncode, 3, r.stdout)
+        r = self._cli("--features", SW, "--features-check",
+                      "--features-table", str(bad))
+        self.assertEqual(r.returncode, 13, r.stdout)
+
     def test_dry_run_leaves_asar_untouched(self):
         r = self._cli("--features", SW, "--dry-run",
                       "--features-table", str(self.table))
