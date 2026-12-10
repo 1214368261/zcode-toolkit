@@ -72,31 +72,39 @@ class TestApply(unittest.TestCase):
         self.assertIn("MARK_B_", r2.text)
         self.assertEqual(eng.apply_table(BASE, [f1]).text, r1.text)
 
-    def test_verify_reports_unbalanced_backtick(self):
-        problems = eng.verify("`unclosed", _Stub(), [], full=False)
+    def test_verify_detects_backtick_parity_change(self):
+        # 真实 bundle 的反引号本来就是奇数，只能判"奇偶性有没有被本表翻转"
+        base = "`a` + `b`"
+        self.assertEqual(eng.verify(base + "`c`", _Stub(), [], base), [])
+        problems = eng.verify(base + "`c", _Stub(), [], base)
         self.assertTrue(any("反引号" in p for p in problems))
+
+    def test_verify_detects_paren_drift(self):
+        base = "f(1)g(2)"
+        self.assertEqual(eng.verify("f(1,3)g(2)", _Stub(), [], base), [])
+        problems = eng.verify("f((1)g(2)", _Stub(), [], base)
+        self.assertTrue(any("圆括号" in p for p in problems))
 
     def test_verify_reports_missing_new(self):
         f = _feature(ops=[Op("0123456789ABCDEF", "REPLACED_SIGNATURE_XXXX", "", "")])
         text, _ = eng.apply_feature(BASE, f)
-        self.assertEqual(eng.verify(text, _Stub(), [f], full=False), [])
-        self.assertTrue(eng.verify(BASE, _Stub(), [f], full=False))
+        self.assertEqual(eng.verify(text, _Stub(), [f]), [])
+        self.assertTrue(eng.verify(BASE, _Stub(), [f]))
 
-    def test_verify_full_checks_hashes(self):
+    def test_verify_check_sha_compares_table_hashes(self):
         f = _feature(ops=[Op("0123456789ABCDEF", "REPLACED", "", "")])
         text, _ = eng.apply_feature(BASE, f)
         good = Table(
             version="x", base_sha="a" * 64, base_bytes=len(BASE.encode()),
             enhanced_sha=hashlib.sha256(text.encode("utf-8")).hexdigest(),
             enhanced_bytes=len(text.encode("utf-8")), features=(f,))
-        self.assertEqual(eng.verify(text, good, [f], full=True), [])
+        self.assertEqual(eng.verify(text, good, [f], check_sha=True), [])
         bad = Table(
             version="x", base_sha="a" * 64, base_bytes=len(BASE.encode()),
             enhanced_sha="b" * 64, enhanced_bytes=1, features=(f,))
-        problems = eng.verify(text, bad, [f], full=True)
+        problems = eng.verify(text, bad, [f], check_sha=True)
         self.assertTrue(any("enhancedSha" in p for p in problems))
         self.assertTrue(any("enhancedBytes" in p for p in problems))
-
 
 if __name__ == "__main__":
     unittest.main()

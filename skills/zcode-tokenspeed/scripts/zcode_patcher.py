@@ -73,6 +73,8 @@ import base64
 import hashlib
 import json
 import os
+
+import patch_table
 import re
 import shutil
 import struct
@@ -2460,6 +2462,18 @@ def main() -> int:
                     help="注入「增强提示词」按钮：输入框旁一键用当前选中的模型润色草稿，asar 重打包级")
     ap.add_argument("--enhance-src", default=None,
                     help="指定注入的 zcode-enhance-prompt.js 路径（默认用本脚本同目录自带的）")
+    ap.add_argument("--features", action="append", metavar="LIST|all",
+                    help="表驱动模式：按开关名应用 renderer 功能（逗号分隔，"
+                         "如 ctx_panel,file_open；给 all 等于全部 6 组）。"
+                         "与上面的补丁互不影响，可单独使用")
+    ap.add_argument("--features-check", action="store_true",
+                    help="表驱动模式：只检查这些功能当前是 on/off/stale，不写盘")
+    ap.add_argument("--features-revert", action="store_true",
+                    help="表驱动模式：把 renderer bundle 还原为干净基线")
+    ap.add_argument("--features-list", action="store_true",
+                    help="列出特性表里的开关与功能，不碰客户端")
+    ap.add_argument("--features-table", metavar="JSON", default=None,
+                    help="指定特性表 JSON（默认按客户端版本从 assets/ 自动选）")
     ap.add_argument("--prune", action="store_true",
                     help="清理安装目录里的补丁产物（旧版本归档 / 临时文件残留）")
     ap.add_argument("--deep", action="store_true",
@@ -2468,6 +2482,14 @@ def main() -> int:
 
     if args.all:
         _expand_all(args)
+
+    # --features-list 只看表，不碰客户端：放在最前面，没装 ZCode 也能用
+    if args.features_list:
+        import feature_table as ft
+        table_path = (Path(args.features_table) if args.features_table
+                      else ft.pick_table_asset(ft.ASSET_DIR, None))
+        ft.list_switches(patch_table.load(table_path))
+        return 0
 
     global VERBOSE
     VERBOSE = args.verbose
@@ -2489,7 +2511,9 @@ def main() -> int:
         return 0
 
     asar_flags = any((args.usage_chart, args.tps_footer,
-                      args.model_puller, args.enhance_prompt))
+                      args.model_puller, args.enhance_prompt,
+                      args.features, args.features_check,
+                      args.features_revert))
     if not asar_flags:
         ap.print_help()
         return 0
@@ -2510,7 +2534,10 @@ def main() -> int:
             fails.append(f"{title} @ {target}")
 
     # ---------- 预检：运行中一律不打补丁（asar 被锁） ----------
-    if not args.check and not args.dry_run:
+    # 只读检查不拦；测试用 ZCODE_PATCH_SKIP_RUN_GUARD=1 跳过（生产不要用）：
+    # 单元测试会对着临时目录里的假 asar 跑真实 CLI，本机若开着 ZCode 会被误拦。
+    if not args.check and not args.dry_run and not args.features_check \
+            and os.environ.get("ZCODE_PATCH_SKIP_RUN_GUARD") != "1":
         if zcode_running():
             print("[!] 检测到 ZCode 正在运行 —— 打补丁/还原前请完全退出 ZCode")
             print("    运行中 app.asar 会被锁定")
@@ -2528,6 +2555,41 @@ def main() -> int:
 
     version = asar_version(asars[0])
     print(f"=== 客户端版本 {version or '未知'} | 目标 {len(asars)} 处 | 模式：{mode} ===")
+
+    # ---------- 表驱动模式：20 个 renderer 功能，按开关分组启用 ----------
+    # 位置必须在 ZCode 运行预检（zcode_running）与 _resolve_asars 之后：
+    # 表模式同样要"客户端在跑就不动 asar"，也需要 asars / version。
+    if args.features or args.features_check or args.features_revert \
+            or args.features_list:
+        import feature_table as ft
+        try:
+            table_path = (Path(args.features_table) if args.features_table
+                          else ft.pick_table_asset(ft.ASSET_DIR, version))
+            table = patch_table.load(table_path)
+        except Exception as e:
+            print(f"[!] 特性表不可用：{type(e).__name__}: {e}")
+            return ft.CHECK_NA if args.features_check else ft.EXIT_NO_TABLE
+        wanted: set[str] = set()
+        for chunk in (args.features or []):
+            for name in chunk.split(","):
+                name = name.strip()
+                if name:
+                    wanted.add(name)
+        known = table.switches()
+        if "all" in wanted:
+            enabled = list(known)
+        else:
+            unknown = wanted - set(known)
+            if unknown:
+                print("[!] 未知开关：%s\n    可用：%s"
+                      % (", ".join(sorted(unknown)), ", ".join(known)))
+                return ft.CHECK_NA if args.features_check else ft.EXIT_NO_TABLE
+            enabled = [s_ for s_ in known if s_ in wanted]
+        print(f"=== 表驱动 {table_path.name}（{len(table.features)} 个功能）："
+              f"{', '.join(enabled) if enabled else '无（仅还原）'} ===")
+        return ft.run(asars, table, enabled,
+                      check=args.features_check, revert=args.features_revert,
+                      dry_run=args.dry_run, version=version)
 
     steps = [
         (args.usage_chart, "用量页去截断补丁",

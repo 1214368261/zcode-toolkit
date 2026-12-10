@@ -261,41 +261,53 @@ def apply_table(text: str, features: Sequence[Feature]) -> TableOutcome:
 
 
 def verify(text: str, table: Table, enabled: Sequence[Feature],
-           full: bool = False) -> List[str]:
+           base_text: str | None = None,
+           check_sha: bool = False) -> List[str]:
     """校验产物是否可接受，返回问题清单（空列表 = 通过）。
 
-    结构不变量（任何模式都查）：
-      1. 反引号计数为偶数（模板字符串未被截断）；
-      2. 圆括号、花括号配平差为 0；
-      3. 每个启用 feature 的每个 op 的 new 前 24 字符都出现在产物中。
-    全表全开模式（full=True）额外比对 enhancedSha / enhancedBytes。
+    **增量不变量**：真实 renderer bundle 里反引号本来就是奇数（模板字符串表达式中
+    的嵌套反引号），圆括号/花括号的绝对计数也天然不配平（正则字面量、字符串字面量
+    里的括号）。所以只能比"本表让这些量变化了多少"，绝不能要求绝对值成立。
+
+    检查项：
+      1. 相对 base_text，反引号数量的奇偶性未被本表翻转；
+      2. 相对 base_text，圆括号、花括号的配平差未改变；
+      3. 每个启用 feature 的每个 op 的 new 前 24 字符都出现在产物中；
+      4. check_sha 为真时，enhancedSha / enhancedBytes 与表一致（全表全开口径）。
 
     Args:
         text: 产物文本。
-        table: 整张表（full=True 时用其 enhancedSha/enhancedBytes）。
+        table: 整张表（check_sha 时用其 enhancedSha/enhancedBytes）。
         enabled: 本次启用的 feature 列表。
-        full: 是否按"全表全开"的严格口径校验。由调用方显式给出——不要靠
-            len(enabled) == len(table.features) 推断，因为"只开某一组"时
+        base_text: 干净基线文本。为 None 时跳过 1、2 两项（无从比较）。
+        check_sha: 是否按"全表全开"的唯一产物口径校验哈希。必须由调用方显式给出
+            —— 不要用 len(enabled) == len(table.features) 推断，"只开某一组"时
             数量恰好相等会误判成全表。
 
     Returns:
         人类可读的问题描述列表；空列表表示通过。
     """
     problems: List[str] = []
-    n_ticks = text.count("`")
-    if n_ticks % 2:
-        problems.append("反引号数为奇数（%d），模板字符串可能被截断" % n_ticks)
-    for opener, closer, name in (("(", ")", "圆括号"), ("{", "}", "花括号")):
-        diff = text.count(opener) - text.count(closer)
-        if diff:
-            problems.append("%s不配平（差 %d）" % (name, diff))
+    if base_text is not None:
+        def _shape(s: str) -> Tuple[int, int, int]:
+            return (s.count("`"), s.count("(") - s.count(")"),
+                    s.count("{") - s.count("}"))
+        b_ticks, b_paren, b_brace = _shape(base_text)
+        t_ticks, t_paren, t_brace = _shape(text)
+        if (t_ticks - b_ticks) % 2:
+            problems.append("反引号数量的奇偶性被本表翻转（%+d）"
+                            % (t_ticks - b_ticks))
+        if t_paren != b_paren:
+            problems.append("圆括号配平差由 %d 变为 %d" % (b_paren, t_paren))
+        if t_brace != b_brace:
+            problems.append("花括号配平差由 %d 变为 %d" % (b_brace, t_brace))
     for f in enabled:
         for i, op in enumerate(f.ops):
             probe = op.new[:24]
             if probe and probe not in text:
                 problems.append("%s.ops[%d]: new 前 24 字符未出现在产物中"
                                 % (f.id, i))
-    if full:
+    if check_sha:
         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
         if digest != table.enhanced_sha:
             problems.append("enhancedSha 不匹配: 期望 %s… 实际 %s…"
