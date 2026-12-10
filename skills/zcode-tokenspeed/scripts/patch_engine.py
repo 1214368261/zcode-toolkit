@@ -14,6 +14,7 @@ enhancedSha 逐字节相等，因此不要再"优化"打分或阈值。
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from typing import Callable, List, Sequence, Tuple
 
@@ -166,3 +167,141 @@ def locate(text: str, op: Op, needle: str) -> int:
                    + _common_prefix(
                        text[i + len(needle):i + len(needle) + len(op.right)],
                        op.right)))
+
+
+@dataclass
+class OpOutcome:
+    """单条 op 的执行结果。action ∈ applied / skipped / failed。"""
+
+    index: int
+    kind: str
+    action: str
+    at: int = -1
+
+
+@dataclass
+class FeatureOutcome:
+    """单个 feature 的执行结果。"""
+
+    feature_id: str
+    ops: List[OpOutcome] = field(default_factory=list)
+
+    def ok(self) -> bool:
+        """是否所有 op 都 applied 或 skipped（无 failed 即通过）。"""
+        return all(o.action != "failed" for o in self.ops)
+
+
+@dataclass
+class TableOutcome:
+    """整表执行结果。"""
+
+    text: str
+    features: List[FeatureOutcome] = field(default_factory=list)
+
+    def failed(self) -> List[str]:
+        """返回存在失配 op 的 feature id 列表。"""
+        return [f.feature_id for f in self.features if not f.ok()]
+
+
+def apply_feature(text: str, feature: Feature) -> Tuple[str, FeatureOutcome]:
+    """按 FeaturePatcher.ApplyFeature 的语义应用一个 feature。
+
+    每条 op 先按 old 定位：命中则替换（applied）；未命中再看 new 是否已在
+    （skipped，表示此前已打过）；两者都没有则记 failed 并**保持该 op 的文本
+    不变**。
+
+    插入型 op（old 为空）没有"原串"可判存在，改为**先看 new 是否已在文本里**：
+    在则 skipped。这一步不改变干净基线下的产物（实测表内 3 条插入 payload 在
+    4.2.0 基线中各出现 0 次），但让"同一开关连跑两次"真正幂等。
+
+    同一 feature 内多条 op 顺序执行，后一条看到的是前一条改过的文本。
+
+    Args:
+        text: 当前 bundle 文本。
+        feature: 要应用的 feature。
+
+    Returns:
+        (新文本, 执行结果)。即使有 failed 也返回已成功部分的文本，由调用方
+        决定是否落盘（表驱动分支的规则是：有 failed 就整体不落盘）。
+    """
+    outcome = FeatureOutcome(feature_id=feature.id)
+    for i, op in enumerate(feature.ops):
+        kind = "replace" if op.old else "insert"
+        if kind == "insert" and op.new in text:
+            outcome.ops.append(OpOutcome(i, kind, "skipped", -1))
+            continue
+        at = locate(text, op, op.old)
+        if at >= 0:
+            text = text[:at] + op.new + text[at + len(op.old):]
+            outcome.ops.append(OpOutcome(i, kind, "applied", at))
+            continue
+        if kind == "replace" and locate(text, op, op.new) >= 0:
+            outcome.ops.append(OpOutcome(i, kind, "skipped", -1))
+            continue
+        outcome.ops.append(OpOutcome(i, kind, "failed", -1))
+    return text, outcome
+
+
+def apply_table(text: str, features: Sequence[Feature]) -> TableOutcome:
+    """按给定顺序应用一批 feature。
+
+    Args:
+        text: 基线 bundle 文本（必须来自 .bak 干净副本）。
+        features: 本次启用的 feature 序列，顺序即执行顺序。
+
+    Returns:
+        TableOutcome；`failed()` 非空表示本次不可落盘。
+    """
+    out = TableOutcome(text=text)
+    for f in features:
+        text, o = apply_feature(text, f)
+        out.text = text
+        out.features.append(o)
+    return out
+
+
+def verify(text: str, table: Table, enabled: Sequence[Feature],
+           full: bool = False) -> List[str]:
+    """校验产物是否可接受，返回问题清单（空列表 = 通过）。
+
+    结构不变量（任何模式都查）：
+      1. 反引号计数为偶数（模板字符串未被截断）；
+      2. 圆括号、花括号配平差为 0；
+      3. 每个启用 feature 的每个 op 的 new 前 24 字符都出现在产物中。
+    全表全开模式（full=True）额外比对 enhancedSha / enhancedBytes。
+
+    Args:
+        text: 产物文本。
+        table: 整张表（full=True 时用其 enhancedSha/enhancedBytes）。
+        enabled: 本次启用的 feature 列表。
+        full: 是否按"全表全开"的严格口径校验。由调用方显式给出——不要靠
+            len(enabled) == len(table.features) 推断，因为"只开某一组"时
+            数量恰好相等会误判成全表。
+
+    Returns:
+        人类可读的问题描述列表；空列表表示通过。
+    """
+    problems: List[str] = []
+    n_ticks = text.count("`")
+    if n_ticks % 2:
+        problems.append("反引号数为奇数（%d），模板字符串可能被截断" % n_ticks)
+    for opener, closer, name in (("(", ")", "圆括号"), ("{", "}", "花括号")):
+        diff = text.count(opener) - text.count(closer)
+        if diff:
+            problems.append("%s不配平（差 %d）" % (name, diff))
+    for f in enabled:
+        for i, op in enumerate(f.ops):
+            probe = op.new[:24]
+            if probe and probe not in text:
+                problems.append("%s.ops[%d]: new 前 24 字符未出现在产物中"
+                                % (f.id, i))
+    if full:
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        if digest != table.enhanced_sha:
+            problems.append("enhancedSha 不匹配: 期望 %s… 实际 %s…"
+                            % (table.enhanced_sha[:16], digest[:16]))
+        nbytes = len(text.encode("utf-8"))
+        if nbytes != table.enhanced_bytes:
+            problems.append("enhancedBytes 不匹配: 期望 %d 实际 %d"
+                            % (table.enhanced_bytes, nbytes))
+    return problems
