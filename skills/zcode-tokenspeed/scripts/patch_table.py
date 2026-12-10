@@ -111,10 +111,12 @@ def _build(raw: dict) -> Table:
     for f in raw.get("features", []):
         ops = tuple(
             Op(
-                old=o.get("old", ""),
-                new=o.get("new", ""),
-                left=o.get("left", ""),
-                right=o.get("right", ""),
+                # 真实资产里 resetOrder.ops[0] 的 left/right 是 JSON null：键存在但值
+                # 为 null，`o.get(k, "")` 会返回 None 而不是 ""，后续 len(None) 直接炸。
+                old=o.get("old") or "",
+                new=o.get("new") or "",
+                left=o.get("left") or "",
+                right=o.get("right") or "",
             )
             for o in f.get("ops", [])
         )
