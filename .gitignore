@@ -52,3 +52,4 @@ _smoke/
 .playwright-mcp/
 slider-panel-*.png
 .dsh-memory/
+_e2e/

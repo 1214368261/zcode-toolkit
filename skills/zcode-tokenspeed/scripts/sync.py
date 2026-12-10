@@ -39,6 +39,12 @@ except ImportError:                    # 被别处 import 时脚本目录可能�
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from _console import no_window_kwargs
 
+try:                                   # 后台化统一入口（见 watchdog_launch.py 的说明）
+    from watchdog_launch import launch as launch_bg
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from watchdog_launch import launch as launch_bg
+
 HERE = Path(__file__).resolve().parent
 PATCHER = HERE / "zcode_patcher.py"
 WATCHDOG = HERE / "apply_after_exit.py"
@@ -71,9 +77,6 @@ PATCHES = [
     ("composer_badge", ["--composer-badge"], True),
     ("session_actions", ["--session-actions"], True),
 ]
-
-DETACHED_PROCESS = 0x00000008
-CREATE_NO_WINDOW = 0x08000000
 
 
 def log(msg: str) -> None:
@@ -110,15 +113,14 @@ def _invocation() -> str:
 
 
 def spawn_detached(extra_args: list) -> bool:
-    """把本脚本以后台进程方式再起一份，立刻返回（不等待、不阻塞会话启动）。"""
-    cmd = [sys.executable, str(Path(__file__).resolve()), *extra_args]
-    kw = {"cwd": str(HERE), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if os.name == "nt":
-        kw["creationflags"] = DETACHED_PROCESS | CREATE_NO_WINDOW
-    else:
-        kw["start_new_session"] = True
+    """把本脚本以后台进程方式再起一份，立刻返回（不等待、不阻塞会话启动）。
+
+    必须经 :mod:`watchdog_launch`：钩子里的子进程挂在 ZCode 的 Job 对象上，ZCode 退出时
+    会被整树清掉（连异常栈都留不下）。Windows 上改由任务计划程序托管才能活到退出之后。
+    """
     try:
-        subprocess.Popen(cmd, **kw)   # no-window-ok: 标志在 kw 里（含 CREATE_NO_WINDOW）
+        mode = launch_bg(Path(__file__).resolve(), extra_args, HERE)
+        log(f"后台进程已启动（{mode}）")
         return True
     except Exception as exc:
         log(f"后台启动失败: {exc!r}")
@@ -399,15 +401,12 @@ def start_watchdog(wanted: dict) -> None:
             pass
 
     args = [f"--want={k}={'on' if v else 'off'}" for k, v in wanted.items()]
-    kw = {"cwd": str(HERE), "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if os.name == "nt":
-        kw["creationflags"] = DETACHED_PROCESS | CREATE_NO_WINDOW
-    else:
-        # POSIX：自成会话组（与 spawn_detached 同一做法），否则看护留在钩子的
-        # 进程组里，应用退出/清理时可能被整组信号连带杀掉。
-        kw["start_new_session"] = True
-    subprocess.Popen([sys.executable, str(WATCHDOG), *args], **kw)  # no-window-ok: kw 已按平台携带 DETACHED_PROCESS|CREATE_NO_WINDOW（Windows）/ start_new_session（POSIX）
-    log(f"已启动退出后看护: {' '.join(args)}")
+    try:
+        mode = launch_bg(WATCHDOG, args, HERE)
+    except Exception as exc:
+        log(f"看护启动失败: {exc!r}")
+        return
+    log(f"已启动退出后看护（{mode}）: {' '.join(args)}")
 
 
 def resolve_wanted() -> tuple[dict, str]:

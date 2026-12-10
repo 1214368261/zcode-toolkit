@@ -8,10 +8,13 @@
   1) 无参数（本地计划任务）：应用 档位配置 + TPS 状态栏 + 滑条 + 拉取按钮（见 DEFAULT_TASKS）
   2) `--want=<键>=on|off`（插件 sync.py 传入，可多个）：只处理指定开关，off 走 --revert
 
-取消方式: schtasks /Delete /TN ZCodePatchApply /F（并删除本脚本）
+取消方式: 看护跑完会自己删掉托管它的计划任务（名字由安装目录哈希派生，见
+watchdog_launch.task_name）；要中断就结束 _watchdog.pid 里记录的进程。
 
 退出码约定（与 zcode_patcher.py 一致）：0=成功、1=有项目失败/等待超时、2=预检失败（ZCode 仍在运行）。
 """
+
+from __future__ import annotations
 
 import os
 import subprocess
@@ -26,6 +29,15 @@ except ImportError:                    # 被别处 import 时脚本目录可能�
     from _console import no_window_kwargs
 
 HERE = Path(__file__).resolve().parent
+
+try:                                   # 计划任务托管与自清理（见 watchdog_launch.py 的说明）
+    from watchdog_launch import consume_task_name, release_task
+except ImportError:                    # 被别处 import 时脚本目录可能不在 sys.path
+    sys.path.insert(0, str(HERE))
+    from watchdog_launch import consume_task_name, release_task
+
+#: 托管本实例的计划任务名（由 launcher 通过 ``--task-name=`` 传入）；空串表示没走任务计划。
+_TASK_NAME = ""
 LOG = HERE / "_apply_after_exit.log"
 PID_FILE = HERE / "_watchdog.pid"
 WANT_FILE = HERE / "_watchdog.want"
@@ -237,16 +249,27 @@ def batch_tasks(tasks: list[tuple[list[str], bool]]) -> list[tuple[list[str], bo
 
 
 def _cleanup_singletons(cur_pid: int) -> None:
+    """收尾：清掉 pid/需求清单，并删除托管自己的计划任务（幂等，绝不抛）。
+
+    :param cur_pid: 本进程 PID；只有 pid 文件确实属于自己时才删除，避免误清他人。
+    """
     try:
         if PID_FILE.is_file() and PID_FILE.read_text(encoding="utf-8").strip() == str(cur_pid):
             PID_FILE.unlink(missing_ok=True)
         WANT_FILE.unlink(missing_ok=True)
     except Exception:
         pass
+    try:
+        if _TASK_NAME:
+            release_task(_TASK_NAME)
+    except Exception:
+        pass
 
 
 def main() -> int:
+    global _TASK_NAME
     import os
+    _TASK_NAME = consume_task_name(sys.argv)
     cur_pid = os.getpid()
     if PID_FILE.is_file():
         try:
@@ -341,6 +364,11 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 10):
+        # 钩子若被旧解释器拉起会静默失败（连日志都写不出），这里留一条可读的痕。
+        log(f"需要 Python ≥ 3.10，当前 {sys.version.split()[0]}；"
+            f"请用环境变量 ZCODE_PATCH_PYTHON 指定解释器")
+        sys.exit(1)
     try:
         sys.exit(main())
     except Exception:
