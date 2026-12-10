@@ -114,10 +114,20 @@ def _load_state(asar: Path) -> dict:
         return {}
 
 
-def _save_state(asar: Path, entry: str, base_sha: str, version: str | None) -> None:
-    state_path(asar).write_text(json.dumps({
-        "entry": entry, "baseSha": base_sha, "version": version,
-    }, ensure_ascii=False), encoding="utf-8")
+def _save_state(asar: Path, entry: str, base_sha: str, version: str | None,
+                switches: Sequence[str] | None = None) -> None:
+    """写基线元信息；`switches` 为 None 时保留原有记录（不覆盖已装开关）。
+
+    `switches` 是 `--features-check` 的唯一记忆来源：调用方不重复传开关时，
+    只能靠它判断"上次到底装了什么"，否则空开关会被误读成"什么都没装"。
+    """
+    old = _load_state(asar)
+    data = dict(old)
+    data.update({"entry": entry, "baseSha": base_sha, "version": version})
+    if switches is not None:
+        data["switches"] = sorted(switches)
+    state_path(asar).write_text(json.dumps(data, ensure_ascii=False),
+                                encoding="utf-8")
 
 
 def ensure_base(asar: Path, table: patch_table.Table, entry: str,
@@ -170,6 +180,8 @@ def run_one(asar: Path, table: patch_table.Table, enabled: Sequence[str], *,
     Returns:
         EXIT_* / CHECK_* 退出码。
     """
+    if check and not list(enabled):
+        enabled = tuple(_load_state(asar).get("switches") or ())
     header, _ = zp._read_asar_header(asar)
     try:
         entry = patch_engine.choose_entry(entry_candidates(header))
@@ -228,6 +240,8 @@ def run_one(asar: Path, table: patch_table.Table, enabled: Sequence[str], *,
                                         sha256(cur)[:16], sha256(target)[:16]))
         return EXIT_OK
     size = zp._repack_asar(asar, {entry: target}, set())
+    _save_state(asar, entry, table.base_sha, table.version,
+                switches=() if revert else tuple(enabled))
     print("[+] %s\n    %s完成，%s 重写为 %s（%d 字节，asar %d 字节）"
           % (asar, tag, entry, sha256(target)[:16], len(target), size))
     return EXIT_OK
