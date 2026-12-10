@@ -1482,7 +1482,7 @@ verify(text, table, enabled, base_text=None, check_sha=False) -> list[str]
 | `_asar_entry_bytes(asar, name)` | `_asar_entry_bytes(raw, data_start, ent)`；本实现改为"读头 + seek 读数据区"，不把整包读进内存 |
 | `_ensure_backup(asar, force=...)` | 不调用。整包 `.bak` 会和 tps 等注入补丁互相刷新指纹，改为**独立的 renderer 基线副本** `app.asar.table.base.js` + `app.asar.table.state.json` |
 | `_repack_asar(asar, {...}, backup=True)` | `_repack_asar(asar, {entry: bytes}, set())` |
-| 表分支放在 `if asar_flags` 之前 | 放在 `zcode_running()` 预检、`_resolve_asars()`、`asar_version()` **之后**（`steps = [` 之前），并让 `asar_flags` 把表模式算进去；`--features-check` 与 `--features-list` 不受"ZCode 在运行"拦截 |
+| 表分支放在 `if asar_flags` 之前 | 写成闭包 `_run_table()`，放在 `zcode_running()` 预检、`_resolve_asars()`、`asar_version()` **之后**，但**在 4 项老补丁的 steps 循环之后调用**并把退出码并入汇总（`return max(1, table_rc)`）。早退会让 `--all` 只跑表、静默漏打老补丁；`--features-check` / `--features-list` 不受"ZCode 在运行"拦截 |
 
 ### 9.3 干净基线的来源（替代 §6.3 的 `.bak` 方案）
 
@@ -1496,8 +1496,10 @@ verify(text, table, enabled, base_text=None, check_sha=False) -> list[str]
 
 ### 9.5 清单注册（原任务 7 补全）
 
-* `plugin.json`：`userConfig` 增加 6 个开关（`tps_inline` / `ctx_panel` / `file_open` / `sidebar_project` / `composer_badge` / `session_actions`），版本 `0.6.23 → 0.7.0`。**`session_actions` 默认 `false`**（Review Focus #5）。
-* `sync.py`：`PATCHES` 增加 6 条 `("--features", "<switch>")` 映射——这是 `userConfig` → 命令行的唯一桥。
+* `plugin.json`：`userConfig` 增加 6 个开关（`tps_inline` / `ctx_panel` / `file_open` / `sidebar_project` / `composer_badge` / `session_actions`），版本 `0.6.23 → 0.7.0`。**六个开关默认全部 `true`** —— 原计划想让 `session_actions` 默认 `false`，但仓库既有不变量 `test_manifest_declares_every_switch_on_by_default` 把"装完即用"定成硬契约（默认 false = 装完静默不生效），仓库约定优先；风险由"二次确认 + 官方 archive→永久删除链路"承担。
+* `zcode_patcher.py` 给 6 个开关各加一个真实命令行参数（`--tps-inline` … `--session-actions`）并纳入 `ALL_PATCH_FLAGS`：既有测试要求 `sync.PATCHES` 的键集合 == `ALL_PATCH_FLAGS`，且每个名字都必须是 `--help` 里真实存在的参数。`--features a,b` 保留为显式指定入口，两者取并集。
+* `sync.py`：`PATCHES` 的 6 条映射指向各自的独立参数（不再共用 `--features`）——这是 `userConfig` → 命令行的唯一桥。
+* 同步补齐另外三道既有不变量：`doctor.PATCH_KEYS` / `doctor.REPACK_KEYS` / `apply_after_exit.PATCH_ARGS` 各加 6 项，`marketplace.json` 版本随 `plugin.json` 升到 `0.7.0`。
 * `tests/test_manifests.py`：钉死三边一致（plugin.json ↔ sync.PATCHES ↔ 特性表 switch），并断言每个开关的 argv 不被 argparse 拒（退出码不等于 2）。
 
 ### 9.6 已实测的黄金对账（可复现）
@@ -1512,7 +1514,7 @@ failed = []      耗时 1.04 s      verify(base_text=…) = []
 
 ### 9.7 测试现状
 
-`python -m unittest discover -s tests` → **329 tests，仅 3 个既有 POSIX 用例失败**（`test_sh_is_invokable_from_multiple_cwds`，Windows 上 `./run.sh` 跑不起来，与本改动无关）；跳过 6 个。新增用例 48 个全绿：`test_table_asset` 5 / `test_patch_table` 7 / `test_engine_locate` 7 / `test_engine_apply` 8 / `test_engine_entry` 3 / `test_feature_table` 7 / `test_cli_features` 6 / `test_manifests` 5。
+`python -m unittest discover -s tests` → **330 tests，仅 3 个既有 POSIX 用例失败**（`test_sh_is_invokable_from_multiple_cwds`，Windows 上 `./run.sh` 跑不起来，与本改动无关）；跳过 6 个。新增用例 48 个全绿：`test_table_asset` 5 / `test_patch_table` 7 / `test_engine_locate` 7 / `test_engine_apply` 8 / `test_engine_entry` 3 / `test_feature_table` 7 / `test_cli_features` 6 / `test_manifests` 5。
 
 ### 9.8 尚未做（需要用户授权后才动）
 
