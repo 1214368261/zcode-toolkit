@@ -233,6 +233,16 @@ def run_one(asar: Path, table: patch_table.Table, enabled: Sequence[str], *,
     return EXIT_OK
 
 
+def _as_check(code: int) -> int:
+    """把写盘模式的退出码折算成 --features-check 的语义码。
+
+    契约：`--features-check` 只返回 0 / 11 / 12 / 13，绝不漏出 1–4
+    （1–4 是"写盘模式"的语言，sync.py 会把它们当成失败）。
+    """
+    return {EXIT_OK: CHECK_ON, EXIT_PARTIAL: CHECK_STALE,
+            EXIT_NO_TABLE: CHECK_NA, EXIT_INTEGRITY: CHECK_STALE}.get(code, code)
+
+
 def run(asars: Sequence[Path], table: patch_table.Table,
         enabled: Sequence[str], *, check: bool, revert: bool, dry_run: bool,
         version: str | None) -> int:
@@ -255,7 +265,7 @@ def run(asars: Sequence[Path], table: patch_table.Table,
         except Exception as e:                       # 任何异常都收敛成"这一处失败"
             print("[!] %s\n    执行失败：%s: %s" % (asar, type(e).__name__, e))
             one = EXIT_PARTIAL
-        rc = max(rc, one)
+        rc = max(rc, _as_check(one) if check else one)
     return rc
 
 

@@ -1452,3 +1452,70 @@ Python：3.8+，仅标准库；测试：python -m unittest discover -s tests -v
 必须：先写失败测试并贴失败输出，再实现，再贴通过输出，最后按给定 message 提交。
 表内事实（baseSha/字节数/op 构成）直接采信计划 §4，不要重新推断。
 ```
+
+---
+
+## 9. 实现落地修订（覆盖上文冲突处）
+
+本节记录"计划写的"与"真实代码/真实产物"不一致的地方，以及最终采用的写法。**上文与本节冲突时以本节为准。**
+
+### 9.1 `verify()` 改成增量不变量（原 §6.3 作废）
+
+原计划要求"反引号偶数 + 圆括号/花括号配平差为 0"。实测真实 4.2.0 产物：反引号 **187,679（奇数）**、`(`−`)` **= 24**、`{`−`}` **= 22**，基线同样非零（187,545 / 24 / 22）。绝对计数在真实 bundle 上永远不成立 → 黄金产物也会被判 4。
+
+最终签名：
+
+```python
+verify(text, table, enabled, base_text=None, check_sha=False) -> list[str]
+```
+
+* `base_text` 非空时只查**增量**：反引号数量的奇偶性是否被本表翻转、圆括号/花括号配平差是否改变。
+* `check_sha` 由调用方显式给出（表驱动分支用 `len(enabled) == len(table.features)`），不再用"数量相等"隐式推断。
+* `--features-check` 与写盘模式的退出码在 `feature_table.run` 里折算：`_as_check(rc)` 保证 check 模式只出 `0/11/12/13`。
+
+### 9.2 接线按真实签名重写（原 §6.2 / 任务 6 的伪代码作废）
+
+| 计划里的写法 | 实际使用 |
+|---|---|
+| `installs` / `inst.asar_path` | `asars = _resolve_asars(args.target)`（`main()` 里本来就有） |
+| `_asar_walk_entries(asar)` | `_asar_walk_entries(header)`，header 来自 `_read_asar_header(asar)` |
+| `_asar_entry_bytes(asar, name)` | `_asar_entry_bytes(raw, data_start, ent)`；本实现改为"读头 + seek 读数据区"，不把整包读进内存 |
+| `_ensure_backup(asar, force=...)` | 不调用。整包 `.bak` 会和 tps 等注入补丁互相刷新指纹，改为**独立的 renderer 基线副本** `app.asar.table.base.js` + `app.asar.table.state.json` |
+| `_repack_asar(asar, {...}, backup=True)` | `_repack_asar(asar, {entry: bytes}, set())` |
+| 表分支放在 `if asar_flags` 之前 | 放在 `zcode_running()` 预检、`_resolve_asars()`、`asar_version()` **之后**（`steps = [` 之前），并让 `asar_flags` 把表模式算进去；`--features-check` 与 `--features-list` 不受"ZCode 在运行"拦截 |
+
+### 9.3 干净基线的来源（替代 §6.3 的 `.bak` 方案）
+
+`feature_table.ensure_base()`：`app.asar.table.base.js` 存在且 sha == `baseSha` 就直接用；否则**从当前条目固化**（仅当当前条目 sha 正好等于 `baseSha`）；两者都不满足则拒绝动手（`EXIT_NO_TABLE`），提示"客户端已升级或该条目被其他补丁改过"。`--dry-run` 下不落盘基线。
+
+这样"关开关"永远回到同一份原始文本，不受整包 `.bak` 指纹被其他补丁刷新的影响。
+
+### 9.4 `_build` 的 null 归一
+
+真实资产里 `resetOrder.ops[0]` 的 `left`/`right` 是 JSON `null`（键存在、值为 null），`o.get(k, "")` 会得到 `None` 并在 `len(None)` 处炸。已改为 `o.get(k) or ""`。
+
+### 9.5 清单注册（原任务 7 补全）
+
+* `plugin.json`：`userConfig` 增加 6 个开关（`tps_inline` / `ctx_panel` / `file_open` / `sidebar_project` / `composer_badge` / `session_actions`），版本 `0.6.23 → 0.7.0`。**`session_actions` 默认 `false`**（Review Focus #5）。
+* `sync.py`：`PATCHES` 增加 6 条 `("--features", "<switch>")` 映射——这是 `userConfig` → 命令行的唯一桥。
+* `tests/test_manifests.py`：钉死三边一致（plugin.json ↔ sync.PATCHES ↔ 特性表 switch），并断言每个开关的 argv 不被 argparse 拒（退出码不等于 2）。
+
+### 9.6 已实测的黄金对账（可复现）
+
+```
+base  = _e2e/new-base.js            7,322,185 B  sha 051142ee…（= baseSha）
+全表重放（20 feature / 50 op）        7,343,620 B  sha 387d9015…（= enhancedSha）
+failed = []      耗时 1.04 s      verify(base_text=…) = []
+```
+
+与 `_e2e/fport2.cjs`（C# 版定位算法的 JS 参考实现）**位级一致**。
+
+### 9.7 测试现状
+
+`python -m unittest discover -s tests` → **329 tests，仅 3 个既有 POSIX 用例失败**（`test_sh_is_invokable_from_multiple_cwds`，Windows 上 `./run.sh` 跑不起来，与本改动无关）；跳过 6 个。新增用例 48 个全绿：`test_table_asset` 5 / `test_patch_table` 7 / `test_engine_locate` 7 / `test_engine_apply` 8 / `test_engine_entry` 3 / `test_feature_table` 7 / `test_cli_features` 6 / `test_manifests` 5。
+
+### 9.8 尚未做（需要用户授权后才动）
+
+* 真实安装目录的端到端（会重写 `%LOCALAPPDATA%\Programs\ZCode\resources\app.asar`，并需要完全退出 ZCode）。
+* 备份/还原在真实 300 MB asar 上的耗时与峰值内存实测。
+* 4.2.0 之外版本的表（目前只有一张 `features-4.2.0.json`）。
