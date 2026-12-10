@@ -65,8 +65,8 @@
     "session_actions": {
       "type": "boolean",
       "title": "会话操作增强",
-      "description": "消息下方「重试」按钮 + 任务右键「永久删除」（走官方 archive→delete 链路）。默认关闭：永久删除不可逆，确认要用再打开。",
-      "default": false
+      "description": "消息下方「重试」按钮 + 任务右键「永久删除」。永久删除走官方 archive→永久删除链路，带二次确认；不可恢复，不想用时在插件配置里关掉。",
+      "default": true
     }
   }
 }

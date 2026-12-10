@@ -91,12 +91,23 @@ except ImportError:                    # 被别处 import 时脚本目录可能�
     from _console import bad_mark, no_window_kwargs, ok_mark, safe_stdio
 
 # 全部补丁的命令行参数名：--all 会一次性把它们打开（新增补丁时只需加进这里）
+# 表驱动的 6 组开关名：与 assets/features-*.json 的 switch 字段、plugin.json 的
+# userConfig 键、sync.PATCHES 键必须完全一致（tests/test_manifests.py 钉死）。
+TABLE_SWITCH_NAMES = (
+    "tps_inline",
+    "ctx_panel",
+    "file_open",
+    "sidebar_project",
+    "composer_badge",
+    "session_actions",
+)
+
 ALL_PATCH_FLAGS = (
     "usage_chart",
     "tps_footer",
     "model_puller",
     "enhance_prompt",
-)
+) + TABLE_SWITCH_NAMES
 
 
 def _expand_all(args) -> None:
@@ -2462,6 +2473,16 @@ def main() -> int:
                     help="注入「增强提示词」按钮：输入框旁一键用当前选中的模型润色草稿，asar 重打包级")
     ap.add_argument("--enhance-src", default=None,
                     help="指定注入的 zcode-enhance-prompt.js 路径（默认用本脚本同目录自带的）")
+    for _name, _help in (
+        ("tps_inline", "表驱动：每条消息尾部显示 tok/s 与首字延迟（内联）"),
+        ("ctx_panel", "表驱动：上下文容量面板（用量页百分比/明细占比）"),
+        ("file_open", "表驱动：文件树/文件卡「打开」按钮走系统默认程序"),
+        ("sidebar_project", "表驱动：侧栏项目行改名/配色/拖拽排序"),
+        ("composer_badge", "表驱动：输入框字数角标"),
+        ("session_actions", "表驱动：消息重试按钮 + 任务右键永久删除（走官方链路）"),
+    ):
+        ap.add_argument("--" + _name.replace("_", "-"), dest=_name,
+                        action="store_true", help=_help)
     ap.add_argument("--features", action="append", metavar="LIST|all",
                     help="表驱动模式：按开关名应用 renderer 功能（逗号分隔，"
                          "如 ctx_panel,file_open；给 all 等于全部 6 组）。"
@@ -2510,10 +2531,11 @@ def main() -> int:
             return 1
         return 0
 
+    table_flags = tuple(getattr(args, n) for n in TABLE_SWITCH_NAMES)
     asar_flags = any((args.usage_chart, args.tps_footer,
                       args.model_puller, args.enhance_prompt,
                       args.features, args.features_check,
-                      args.features_revert))
+                      args.features_revert) + table_flags)
     if not asar_flags:
         ap.print_help()
         return 0
@@ -2559,8 +2581,12 @@ def main() -> int:
     # ---------- 表驱动模式：20 个 renderer 功能，按开关分组启用 ----------
     # 位置必须在 ZCode 运行预检（zcode_running）与 _resolve_asars 之后：
     # 表模式同样要"客户端在跑就不动 asar"，也需要 asars / version。
-    if args.features or args.features_check or args.features_revert \
-            or args.features_list:
+    def _run_table() -> int:
+        """表驱动分支：只读写 renderer bundle，与上面 4 项老补丁互不影响。
+
+        做成闭包而不是早退，是因为 --all 会同时点亮老补丁与 6 个表开关：
+        早退会让「--all 覆盖全部」变成「--all 只跑表」的静默漏打。
+        """
         import feature_table as ft
         try:
             table_path = (Path(args.features_table) if args.features_table
@@ -2569,7 +2595,7 @@ def main() -> int:
         except Exception as e:
             print(f"[!] 特性表不可用：{type(e).__name__}: {e}")
             return ft.CHECK_NA if args.features_check else ft.EXIT_NO_TABLE
-        wanted: set[str] = set()
+        wanted: set[str] = {n for n in TABLE_SWITCH_NAMES if getattr(args, n)}
         for chunk in (args.features or []):
             for name in chunk.split(","):
                 name = name.strip()
@@ -2614,6 +2640,11 @@ def main() -> int:
         for a in asars:
             run_step(title, a, fn)
 
+    table_rc = 0
+    if args.features or args.features_check or args.features_revert \
+            or any(table_flags):
+        table_rc = _run_table()
+
     if results:
         print(f"\n=== 执行汇总（模式：{mode}）===")
         for title, target, ok in results:
@@ -2630,8 +2661,8 @@ def main() -> int:
         print(f"\n[!] 执行完成，但有 {len(fails)} 项未成功：")
         for f in fails:
             print("    -", f)
-        return 1
-    return 0
+        return max(1, table_rc)
+    return table_rc
 
 
 if __name__ == "__main__":

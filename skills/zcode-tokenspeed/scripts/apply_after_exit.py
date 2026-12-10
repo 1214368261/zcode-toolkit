@@ -133,6 +133,12 @@ PATCH_ARGS = {
     "tps_footer": ["--tps-footer"],
     "enhance_prompt": ["--enhance-prompt"],
     "model_puller": ["--model-puller"],
+    "tps_inline": ["--tps-inline"],
+    "ctx_panel": ["--ctx-panel"],
+    "file_open": ["--file-open"],
+    "sidebar_project": ["--sidebar-project"],
+    "composer_badge": ["--composer-badge"],
+    "session_actions": ["--session-actions"],
 }
 # 未收到 --want 时的默认动作（本地计划任务用）：全量 4 项补丁按序全部应用
 DEFAULT_TASKS = [
