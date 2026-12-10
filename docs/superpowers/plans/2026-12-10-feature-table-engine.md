@@ -91,7 +91,7 @@ patch_table.py (JSON 加载 + 结构校验 + switch→feature 解析)      ← �
 }
 ```
 
-规则：`id` 唯一且 `[a-z0-9_]+`；`switch` ∈ §6.4 的开关集合；每个 op 恰好属于"替换"（`old` 非空，`len(old) >= 8`）或"插入"（`old` 为空，`len(right[:70]) >= 20`）之一；`new` 非空；`old != new`。
+规则：`id` 唯一且匹配 `^[A-Za-z][A-Za-z0-9_]*$`（源表用 camelCase，如 `cacheRow`，**不重命名**——它出现在我的提交记录与文档里，改名会让历史对不上）；`switch` ∈ §6.4 的开关集合；每个 op 恰好属于"替换"（`old` 非空，`len(old) >= 8`）或"插入"（`old` 为空，`len(right[:70]) >= 20`）之一；`new` 非空；`old != new`。
 
 ### 6.2 `patch_table.py`
 
@@ -232,7 +232,7 @@ class TestTableAsset(unittest.TestCase):
         ids = [f["id"] for f in self.t["features"]]
         self.assertEqual(len(ids), len(set(ids)))
         for i in ids:
-            self.assertRegex(i, r"^[a-z0-9_]+$")
+            self.assertRegex(i, r"^[A-Za-z][A-Za-z0-9_]*$")
 ```
 
 - [ ] Run: `python -m unittest tests.test_table_asset -v` → **FAIL**（文件不存在）
