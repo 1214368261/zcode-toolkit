@@ -305,3 +305,31 @@ def verify(text: str, table: Table, enabled: Sequence[Feature],
             problems.append("enhancedBytes 不匹配: 期望 %d 实际 %d"
                             % (table.enhanced_bytes, nbytes))
     return problems
+
+
+class EntryNotFound(Exception):
+    """在 asar 里找不到候选 renderer bundle。"""
+
+
+def choose_entry(candidates: Sequence[Tuple[str, int]]) -> str:
+    """从 asar 条目里选出渲染进程主 bundle 的路径。
+
+    规则与官方 `_find_bundle_entry` 一致：只看 `out/renderer/assets/` 下、
+    扩展名为 .js、且不是 sourcemap 的条目，取其中最大（字节数最多）的一个。
+
+    Args:
+        candidates: [(相对路径, 字节数), ...]。
+
+    Returns:
+        选中的相对路径。
+
+    Raises:
+        EntryNotFound: 没有任何候选。
+    """
+    ok = [c for c in candidates
+          if c[0].startswith("out/renderer/assets/")
+          and c[0].endswith(".js")
+          and not c[0].endswith(".map")]
+    if not ok:
+        raise EntryNotFound("asar 内没有 out/renderer/assets/*.js 候选")
+    return max(ok, key=lambda c: c[1])[0]
