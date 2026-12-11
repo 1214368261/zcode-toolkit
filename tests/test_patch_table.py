@@ -26,7 +26,7 @@ class TestPatchTable(unittest.TestCase):
     def test_load_real_asset(self):
         t = patch_table.load(ASSET)
         self.assertEqual(t.version, "4.2.0")
-        self.assertEqual(len(t.features), 20)
+        self.assertEqual(len(t.features), 21)
         self.assertEqual(len(t.switches()), 6)
 
     def test_for_switches_filters(self):

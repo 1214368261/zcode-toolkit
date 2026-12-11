@@ -2,8 +2,8 @@
   "version": "4.2.0",
   "baseSha": "051142ee7df0f7f2e5755df86a01b87229a13ee50687bd819c8afdc244272f81",
   "baseBytes": 7322185,
-  "enhancedSha": "9d9f8f871c0a614a99f00d9baf5263b2684f4c08c7c268470c1cacfccd1f7626",
-  "enhancedBytes": 7344534,
+  "enhancedSha": "09b6c2447fd4319ff1dcdd78ba5312c682e07a29bfef2aae18fb761775a7758f",
+  "enhancedBytes": 7345471,
   "features": [
     {
       "id": "tps",
@@ -326,21 +326,9 @@
         },
         {
           "old": "function vB({tasks:e,onSelect:t,refresh:n,kind:r=",
-          "new": "var ZraK='zcode.autoRetry.state',ZraMax=3,ZraWin=300000;var ZraPat=/upstream stream ended|may be incomplete|completion event|premature close|socket hang up|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|peer closed|error decoding response|stream ended before|connection reset|bad gateway|service unavailable|gateway timeout|overloaded|close_notify|响应流未完整下发|受控账号服务器响应中断|网络请求未完成|插件已关闭|响应中断|连接被重置|连接中断|\\b(500|502|503|504|529)\\b/i;var ZraNeg=/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|context.{0,12}length|max.{0,8}tokens|参数|invalid request|model not found|content[_ ]?policy|sensitive|敏感/i;function ZraLoad(){try{var o=JSON.parse(globalThis.sessionStorage?.getItem(ZraK)||'null');return o&&typeof o.n==='number'?o:{n:0,firstAt:0}}catch(e){return{n:0,firstAt:0}}}function ZraSave(o){try{globalThis.sessionStorage?.setItem(ZraK,JSON.stringify(o))}catch(e){}}function ZraMark(sid,msg){try{var x=String(msg||'');if(!sid||!x||ZraNeg.test(x)||!ZraPat.test(x))return;globalThis.__zra={sid:sid,at:Date.now()}}catch(e){}}function ZraTake(sid){try{var a=globalThis.__zra;if(!a||a.sid!==sid)return 0;if(Date.now()-a.at>120000){globalThis.__zra=null;return 0}var o=ZraLoad();if(!o.firstAt||Date.now()-o.firstAt>ZraWin)o={n:0,firstAt:Date.now()};globalThis.__zra=null;if(o.n>=ZraMax)return 0;o.n+=1;ZraSave(o);return o.n}catch(e){return 0}}var ZrtBtn=(0,Q.memo)(function({rowId:e,entityId:t,onRetry:g,sid:s}){var ok=typeof g==='function',fired=(0,Q.useRef)(!1),a=(0,Q.useState)(!1),b=a[0],c=a[1],d=(0,Q.useCallback)(function(){if(b||!ok)return;c(!0);Promise.resolve(g({rowId:e,entityId:t})).then(function(r){c(!1);if(r&&(r.status==='accepted'||r.status==='duplicate')){try{Xs('已重新发起生成')}catch(x){}return}try{Xs('重试被拒绝：'+((r&&(r.reasonCode||r.status))||'未知原因'))}catch(x){}},function(r){c(!1);q.warn('[ZrtBtn] 重试失败',{error:String(r)});try{Xs('重试失败：'+String(r&&r.message||r))}catch(x){}})},[b,ok,g,e,t]);(0,Q.useEffect)(function(){if(fired.current||!ok)return;var n=ZraTake(s);if(!n)return;fired.current=!0;try{Xs('上游中断，第'+n+'次自动重试')}catch(x){}q.warn('[ZrtBtn] 自动重试',{attempt:n});setTimeout(function(){d()},1200+n*1200);},[ok,s,d]);if(!ok)return null;return(0,$.jsx)(hH,{label:'重试',tooltip:'重新生成这条回复（官方 retryTurn）',\"data-testid\":'zrt-retry-'+String(e),onClick:d,children:(0,$.jsx)(Xl,{className:'size-3.5'})})});function vB({tasks:e,onSelect:t,refresh:n,kind:r=",
+          "new": "var ZraK='zcode.autoRetry.state',ZraMax=3,ZraWin=300000;var ZraPat=/upstream stream ended|may be incomplete|completion event|premature close|socket hang up|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|peer closed|error decoding response|stream ended before|connection reset|bad gateway|service unavailable|gateway timeout|overloaded|close_notify|响应流未完整下发|受控账号服务器响应中断|网络请求未完成|插件已关闭|响应中断|连接被重置|连接中断|\\b(500|502|503|504|529)\\b/i;var ZraNeg=/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|context.{0,12}length|max.{0,8}tokens|参数|invalid request|model not found|content[_ ]?policy|sensitive|敏感/i;function ZraLoad(){try{var o=JSON.parse(globalThis.sessionStorage?.getItem(ZraK)||'null');return o&&typeof o.n==='number'?o:{n:0,firstAt:0}}catch(e){return{n:0,firstAt:0}}}function ZraSave(o){try{globalThis.sessionStorage?.setItem(ZraK,JSON.stringify(o))}catch(e){}}function ZraMark(sid,msg){try{var x=String(msg||'');if(!sid||!x||ZraNeg.test(x)||!ZraPat.test(x))return;globalThis.__zra={sid:sid,at:Date.now()}}catch(e){}}function ZraTake(sid){try{var a=globalThis.__zra;if(!a||a.sid!==sid)return 0;if(Date.now()-a.at>120000){globalThis.__zra=null;return 0}var o=ZraLoad();if(!o.firstAt||Date.now()-o.firstAt>ZraWin)o={n:0,firstAt:Date.now()};globalThis.__zra=null;if(o.n>=ZraMax)return 0;o.n+=1;ZraSave(o);return o.n}catch(e){return 0}}var ZrtBtn=(0,Q.memo)(function({rowId:e,entityId:t,onRetry:g,sid:s}){var ok=typeof g==='function',fired=(0,Q.useRef)(!1),a=(0,Q.useState)(!1),b=a[0],c=a[1],d=(0,Q.useCallback)(function(){if(b||!ok)return;c(!0);Promise.resolve(g({rowId:e,entityId:t})).then(function(r){c(!1);if(r&&(r.status==='accepted'||r.status==='duplicate')){try{Xs('已重新发起生成')}catch(x){}return}try{Xs('重试被拒绝：'+((r&&(r.reasonCode||r.status))||'未知原因'))}catch(x){}},function(r){c(!1);q.warn('[ZrtBtn] 重试失败',{error:String(r)});try{Xs('重试失败：'+String(r&&r.message||r))}catch(x){}})},[b,ok,g,e,t]);if(!ok)return null;return(0,$.jsx)(hH,{label:'重试',tooltip:'重新生成这条回复（官方 retryTurn）',\"data-testid\":'zrt-retry-'+String(e),onClick:d,children:(0,$.jsx)(Xl,{className:'size-3.5'})})});function vB({tasks:e,onSelect:t,refresh:n,kind:r=",
           "left": "pdated`,onSelectTask:h,onRenameTask:c,onSetTaskPinned:l,onArchiveTask:u,isArchived:e.archived,onSetTaskUnread:d,renameOnDoubleClick:a})})});",
           "right": "`project`,showEmptyState:i=!0}){let{intl:a,locale:o}=J(),s=r===`timeline`||r===`unread`,c=s?20:5,[l,u]=(0,Q.useState)(c),[d,f]=(0,Q.useState)(!1),p=(0,Q.useMemo"
-        },
-        {
-          "old": "},[b,ok,g,e,t]);if(!ok)return null;",
-          "new": "},[b,ok,g,e,t]);(0,Q.useEffect)(function(){if(fired.current||!ok)return;var n=ZraTake(s);if(!n)return;fired.current=!0;try{Xs('上游中断，第'+n+'次自动重试')}catch(x){}q.warn('[ZrtBtn] 自动重试',{attempt:n});setTimeout(function(){d()},1200+n*1200);},[ok,s,d]);if(!ok)return null;",
-          "left": "",
-          "right": ""
-        },
-        {
-          "old": "reportVisibleChatError({errorKey:t.errorKey,displayMessage:t.displayMessage,error:{code:t.code,message:t.displayMessage,traceId:t.traceId,taskId:t.sessionId,detail:t.detail}});return;case`feedback`",
-          "new": "reportVisibleChatError({errorKey:t.errorKey,displayMessage:t.displayMessage,error:{code:t.code,message:t.displayMessage,traceId:t.traceId,taskId:t.sessionId,detail:t.detail}}),ZraMark(t.sessionId,t.displayMessage);return;case`feedback`",
-          "left": "der});return;case`visible.error`:if(t.suppressed||e.visibleErrorKeys.has(t.errorKey))return;e.visibleErrorKeys.add(t.errorKey),n.supervisor.",
-          "right": ":await Yf(e.platform,{elementName:`assistant_message_feedback`,eventRegion:`chat`,eventType:`ck`,eventExtraDetail:{reaction:t.reaction},talkId:t.sessionId,messa"
         }
       ]
     },
@@ -448,6 +436,18 @@
           "new": "onOpenProviderConfig:()=>{C()},onPermanentDelete:()=>{ZdtRun(r)}})}",
           "left": "{x(o.formatMessage({id:`appHeader.copyLogPath`}),v.path)},onCopySessionId:()=>{x(o.formatMessage({id:`appHeader.copySessionId`}),r.taskId)},",
           "right": "State().requestOpen({taskId:r.taskId,workspaceKey:r.workspaceIdentity?.trim()||t,title:w})},onOpenProviderConfig:()=>{C()}})}function PLt(){let{intl:e}=J();retu"
+        }
+      ]
+    },
+    {
+      "id": "auto_continue",
+      "switch": "session_actions",
+      "ops": [
+        {
+          "old": ",[za,Jn,ai,Va,hr,t,l,u]),Ua=(0,Q.useCallback)(()=>{Ln.current?.()},[])",
+          "new": ",[za,Jn,ai,Va,hr,t,l,u]),ZacCont=(0,Q.useEffect)(function(){var c=Ye&&Ye.control;if(!t||!c)return;var p=c.phase;if(p==='completedSuccess'){if(globalThis.__zcAc&&globalThis.__zcAc.m)delete globalThis.__zcAc.m[t];return}if(p!=='completedInterrupted'&&p!=='error')return;var le=c.lastError||null,msg=String((le&&(le.displayMessage||le.message||le.code))||'');var st=globalThis.__zcAc=globalThis.__zcAc||{m:{},MAX:3,WIN:300000,GAP:6000,neg:/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|invalid request|model not found|content[_ ]?policy|敏感/i};if(st.neg.test(msg))return;var s=st.m[t]||(st.m[t]={n:0,ts:0,firedAt:0}),now=Date.now();if(now-s.firedAt<st.GAP)return;if(now-s.ts>st.WIN){s.n=0;s.ts=now}if(s.n>=st.MAX)return;s.n+=1;s.ts=now;s.firedAt=now;var n=s.n;try{Xs('上游中断，已自动发送「继续」(第'+n+'次)')}catch(x){}console.warn('[autoContinue] 发送继续',{sessionId:t,attempt:n,phase:p});setTimeout(function(){try{Ha('继续')}catch(x){console.warn('[autoContinue] 发送失败',{error:String(x)})}},1200+n*1200)},[t,Ye&&Ye.control&&Ye.control.phase,Ye&&Ye.control&&Ye.control.lastError]),Ua=(0,Q.useCallback)(()=>{Ln.current?.()},[])",
+          "left": "",
+          "right": ""
         }
       ]
     }

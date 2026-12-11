@@ -26,12 +26,12 @@ class TestTableAsset(unittest.TestCase):
         self.assertEqual(len(self.t["baseSha"]), 64)
         self.assertEqual(len(self.t["enhancedSha"]), 64)
         self.assertEqual(self.t["baseBytes"], 7322185)
-        self.assertEqual(self.t["enhancedBytes"], 7344534)
+        self.assertEqual(self.t["enhancedBytes"], 7345471)
 
     def test_feature_and_op_counts(self):
         feats = self.t["features"]
-        self.assertEqual(len(feats), 20)
-        self.assertEqual(sum(len(f["ops"]) for f in feats), 51)
+        self.assertEqual(len(feats), 21)
+        self.assertEqual(sum(len(f["ops"]) for f in feats), 50)
 
     def test_every_feature_has_known_switch(self):
         for f in self.t["features"]:
