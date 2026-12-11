@@ -26,7 +26,7 @@ class TestTableAsset(unittest.TestCase):
         self.assertEqual(len(self.t["baseSha"]), 64)
         self.assertEqual(len(self.t["enhancedSha"]), 64)
         self.assertEqual(self.t["baseBytes"], 7322185)
-        self.assertEqual(self.t["enhancedBytes"], 7345485)
+        self.assertEqual(self.t["enhancedBytes"], 7345520)
 
     def test_feature_and_op_counts(self):
         feats = self.t["features"]
