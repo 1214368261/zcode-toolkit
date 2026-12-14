@@ -303,7 +303,7 @@
     },
     {
       "id": "retry",
-      "name": "消息「重试」按钮（官方 retryTurn）（上游中断自动重试，最多 3 次/5 分钟）",
+      "name": "消息「重试」按钮 + 上游中断自动续写「继续」（官方 retryTurn；3 次/5 分钟，跳过配额与鉴权类错误）",
       "switch": "session_actions",
       "ops": [
         {

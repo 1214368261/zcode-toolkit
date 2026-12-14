@@ -426,7 +426,16 @@ def run_patcher(args, revert: bool) -> str:
 
 
 def start_watchdog(wanted: dict) -> None:
-    """启动退出后看护：等 ZCode 退出 → 应用重打包级补丁。"""
+    """启动退出后看护：等 ZCode 退出 → 应用重打包级补丁。
+
+    看护用的是**独立**的计划任务（``role="watchdog"``）：它与本函数所在的同步 worker
+    不能共用任务定义——worker 就活在那条任务的实例里，看护再去 ``Start`` 同名任务会被
+    ``IgnoreNew`` 静默忽略，返回码仍是 0，于是「日志说启动成功、实际没有进程」。
+
+    启动后再用 pid 文件自证一次：只有「pid 被改写成新值 + 该 pid 存活」才算成功。
+    否则退回 detached 并明确告警——detached 进程仍挂在客户端 Job 里，客户端一退就没，
+    属于降级而不是成功。
+    """
     if not wanted:
         return
     want_file = HERE / "_watchdog.want"
@@ -454,12 +463,52 @@ def start_watchdog(wanted: dict) -> None:
             pass
 
     args = [f"--want={k}={'on' if v else 'off'}" for k, v in wanted.items()]
+    prev_pid = _read_pid_text(pid_file)
     try:
-        mode = launch_bg(WATCHDOG, args, HERE)
+        mode = launch_bg(WATCHDOG, args, HERE, role="watchdog",
+                         verify=lambda: _watchdog_alive(pid_file, prev_pid))
     except Exception as exc:
         log(f"看护启动失败: {exc!r}")
         return
-    log(f"已启动退出后看护（{mode}）: {' '.join(args)}")
+    if mode == "scheduler":
+        log(f"已启动退出后看护（{mode}）: {' '.join(args)}")
+    else:
+        log(f"[!] 看护未能经计划任务启动（{mode}），可能随客户端退出被清理: {' '.join(args)}")
+
+
+def _read_pid_text(path: Path) -> str:
+    """读 pid 文件内容（去空白）；文件不存在或不可读时返回空串。
+
+    只用于「启动前后 pid 是否变化」的比对，所以不区分「没有文件」与「读失败」。
+
+    :param path: ``_watchdog.pid`` 的路径。
+    :return: 文件内容；读不到时为空串。
+    """
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except Exception:
+        return ""
+
+
+def _watchdog_alive(pid_file: Path, prev_pid: str) -> bool:
+    """判断看护进程是否真的起来了（供 ``launch`` 的存活探针使用）。
+
+    判据要求两条同时成立：pid 文件内容变成**新值**（说明有进程刚写过它），且该 pid
+    当前存活。只判「pid 存活」不够：上一次看护留下的 pid 文件可能指向一个已被系统
+    重新分配出去的无辜进程，那样会把「没起来」误判成「起来了」。
+
+    :param pid_file: ``_watchdog.pid`` 的路径。
+    :param prev_pid: 启动前该文件的内容，用于判断是否被改写。
+    :return: True 表示已确认看护进程在跑。
+    """
+    cur = _read_pid_text(pid_file)
+    if not cur or cur == prev_pid:
+        return False
+    try:
+        from apply_after_exit import is_pid_alive
+        return bool(is_pid_alive(int(cur)))
+    except Exception:
+        return False
 
 
 def resolve_wanted() -> tuple[dict, str]:

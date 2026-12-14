@@ -22,10 +22,18 @@ Python 的异常路径。表现就是「退出 ZCode 后什么都没发生」。
 
 对外接口
 --------
-* :func:`task_name` —— 由安装目录派生稳定、唯一、字符集安全的任务名。
-* :func:`launch` —— 后台拉起脚本，返回实际使用的模式。
+* :func:`task_name` —— 由安装目录 + 角色派生稳定、唯一、字符集安全的任务名。
+* :func:`launch` —— 后台拉起脚本，返回实际使用的模式；可要求它先自证「确实起来了」。
 * :func:`consume_task_name` —— 从 argv 里取出 ``--task-name=<名>`` 并剔除。
 * :func:`release_task` —— 删除任务定义（看护收尾时调用，幂等）。
+
+为什么要区分角色
+----------------
+同一条计划任务既跑「后台同步 worker」又跑「退出后看护」时会互相踩：worker 本身就在该
+任务实例里运行，再看护对同名任务 ``Start-ScheduledTask``，会被 ``-MultipleInstances
+IgnoreNew`` 当成「已有实例」直接忽略——**返回码仍是 0**，于是调用方以为启动成功。
+实际现象是日志写着「已启动退出后看护」，进程列表里却什么都没有，补丁永远不落地。
+所以任务名带上角色，两条任务各用各的定义。
 """
 
 from __future__ import annotations
@@ -34,6 +42,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 #: 任务名前缀。``release_task`` 只肯删带这个前缀的任务，避免误删别人的计划任务。
@@ -42,6 +51,11 @@ TASK_PREFIX = "ZCodePatchApply"
 TASK_NAME_MAX = 60
 #: 传递任务名的命令行开关。用参数而不是环境变量：任务计划程序不方便只给单次实例设环境。
 TASK_ARG = "--task-name="
+#: 计划任务的两类角色。worker = 钩子拉起的后台同步进程；watchdog = 等待客户端退出的看护。
+ROLE_WORKER = "worker"
+ROLE_WATCHDOG = "watchdog"
+#: ``launch`` 等「角色真的起来了」的默认超时秒数。正常 <3s；留足余量以免冷启动误判。
+VERIFY_TIMEOUT_SEC = 15
 #: 允许用环境变量指定解释器（跨机器换环境时不必改代码）。
 ENV_PYTHON = "ZCODE_PATCH_PYTHON"
 #: 置为 ``1`` 时跳过任务计划程序，退回普通后台进程。给自动化测试与受限环境留的逃生口：
@@ -54,16 +68,60 @@ CREATE_NO_WINDOW = 0x08000000
 DETACHED_PROCESS = 0x00000008
 
 
-def task_name(directory: Path) -> str:
-    """由安装目录派生计划任务名。
+def task_name(directory: Path, role: str = ROLE_WORKER) -> str:
+    """由安装目录 + 角色派生计划任务名。
 
-    同一个目录永远得到同一个名字（幂等注册），不同目录得到不同名字（多份安装不打架）。
+    同一个目录 + 同一个角色永远得到同一个名字（幂等注册），不同目录或不同角色得到不同
+    名字。角色必须区分，否则 worker 与看护会共用一条任务定义（见模块文档的说明）。
+
+    worker 刻意**保持不带角色后缀**的旧名字：老版本只注册过这一条任务，沿用原名既让
+    已存在的定义继续被幂等复用，也不会凭空留下一条孤儿任务。只有看护加后缀。
 
     :param directory: 插件脚本目录，通常是 ``Path(__file__).resolve().parent``。
-    :return: 形如 ``ZCodePatchApply-3f9a1c2b7d`` 的任务名，只含字母、数字、``-``。
+    :param role: :data:`ROLE_WORKER` 或 :data:`ROLE_WATCHDOG`。
+    :return: 形如 ``ZCodePatchApply-3f9a1c2b7d``（worker）或
+        ``ZCodePatchApply-3f9a1c2b7d-watchdog``（看护）的任务名，只含字母、数字、``-``。
     """
     digest = hashlib.sha1(str(Path(directory).resolve()).encode("utf-8")).hexdigest()
-    return f"{TASK_PREFIX}-{digest[:10]}"[:TASK_NAME_MAX]
+    tag = _role_tag(role)
+    suffix = f"-{tag}" if tag else ""
+    return f"{TASK_PREFIX}-{digest[:10]}{suffix}"[:TASK_NAME_MAX]
+
+
+def _role_tag(role: str) -> str:
+    """把角色名规整成任务名里能用的片段（只留字母数字，worker 视为「无后缀」）。
+
+    任务名只允许 ``[A-Za-z0-9_-]``（见 :func:`task_name` 的断言），这里先剔掉其它字符，
+    避免调用方传进来一个带空格或中文的角色名，导致 ``schtasks`` 解析出乱码任务名。
+
+    :param role: 角色名，通常是模块常量。
+    :return: 规整后的片段；worker 或规整后为空时返回空串，表示不追加后缀。
+    """
+    if not role or role == ROLE_WORKER:
+        return ""
+    return "".join(ch for ch in str(role) if ch.isalnum() and ch.isascii())
+
+
+def _wait_until(probe, timeout: float) -> bool:
+    """轮询 ``probe`` 直到为真或超时。
+
+    只用来确认「刚拉起的进程是否已经留下可观测痕迹」，所以对 probe 的异常一律当作
+    「还没起来」继续等——例如 pid 文件正被另一个进程写了一半。
+
+    :param probe: 无参可调用，返回真值表示已就绪。
+    :param timeout: 超时秒数；``<= 0`` 时只探一次，供测试免等待。
+    :return: True 表示超时前就绪；False 表示超时。
+    """
+    deadline = time.monotonic() + max(0.0, float(timeout))
+    while True:
+        try:
+            if probe():
+                return True
+        except Exception:
+            pass
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.2)
 
 
 def _ps_literal(text: str) -> str:
@@ -112,12 +170,18 @@ def _register_and_start(name: str, python: str, script: Path, args: list[str], c
     宿主固定为无控制台的 ``pythonw.exe``（见 :func:`_consoleless_python`）：``-Hidden``
     只能隐藏计划任务条目，隐藏不了 ``cmd.exe`` 新建的控制台，所以不再经过 ``cmd /c``。
 
-    :param name: 任务名，来自 :func:`task_name`。
+    ``-Force`` 只用于让**本角色本目录**的任务定义可重复注册（幂等）。任务名里已经带了
+    角色，因此它不可能覆盖到另一角色（worker / 看护）的定义；看护那条定义里记的是
+    看护自己的脚本，不会被后台 worker 抢走。
+
+    :param name: 任务名，来自 ``task_name(cwd, role)``。
     :param python: 解释器路径（内部会换成同目录的 ``pythonw.exe``）。
     :param script: 待执行的脚本路径。
     :param args: 传给脚本的参数列表（已含 ``--task-name=``）。
     :param cwd: 工作目录。
-    :return: True 表示注册且启动成功；False 表示失败（调用方应退回到普通 detached 启动）。
+    :return: True 表示注册与 Start 都返回成功；**不代表进程真的起来了**（同名实例在跑时
+        ``-MultipleInstances IgnoreNew`` 会把它静默变成空操作，返回码依然为 0），
+        所以调用方还须用 :func:`_wait_until` 观察实际痕迹。
     """
     host = _consoleless_python(str(python))
     ps = (
@@ -151,30 +215,44 @@ def _scheduler_disabled() -> bool:
     return os.environ.get(ENV_NO_SCHEDULER, "").strip() == "1"
 
 
-def launch(script: Path, args: list[str], cwd: Path, python: str | None = None) -> str:
+def launch(script: Path, args: list[str], cwd: Path, python: str | None = None,
+           role: str = ROLE_WORKER, verify=None, verify_timeout: float | None = None) -> str:
     """后台拉起看护脚本，立刻返回，不阻塞调用方。
 
     Windows 优先走任务计划程序（父进程 ``svchost``，ZCode 退出杀不到），失败则退回
     ``DETACHED_PROCESS`` 的普通后台进程；POSIX 用 ``start_new_session`` 自成会话组。
     设 ``ZCODE_PATCH_NO_SCHEDULER=1`` 可跳过任务计划程序（自动化测试用）。
 
+    ``Start-ScheduledTask`` 的返回码不可信：同名任务正在运行时，``IgnoreNew`` 会让它
+    什么都不做却照样返回 0。所以需要确证的场景（例如看护）要传 :param:`verify`，由它
+    轮询「进程真的起来了」的证据；拿不到证据就退回 detached，绝不谎报 ``"scheduler"``。
+
     :param script: 要拉起的脚本路径。
     :param args: 传给脚本的参数列表。
     :param cwd: 子进程工作目录。
     :param python: 解释器路径，缺省依次取 ``ZCODE_PATCH_PYTHON``、``sys.executable``。
+    :param role: 计划任务角色，决定任务名（见 :func:`task_name`）。
+    :param verify: 可选的存活探针，无参可调用；``None`` 表示只按返回码判断。
+    :param verify_timeout: 探针超时秒数，缺省取 :data:`VERIFY_TIMEOUT_SEC`。
     :return: ``"scheduler"`` / ``"detached"`` / ``"session"``，表示实际生效的方式。
     :raises OSError: 所有方式都起不来时抛出，由调用方决定是否改为前台执行。
     """
     interpreter = python or os.environ.get(ENV_PYTHON) or sys.executable or "python"
     script = Path(script)
     cwd = Path(cwd)
-    full_args = [*args, f"{TASK_ARG}{task_name(cwd)}"]
+    name = task_name(cwd, role)
+    full_args = [*args, f"{TASK_ARG}{name}"]
+    timeout = VERIFY_TIMEOUT_SEC if verify_timeout is None else verify_timeout
 
     if os.name == "nt":
         if not _scheduler_disabled() and _register_and_start(
-            task_name(cwd), interpreter, script, full_args, cwd
+            name, interpreter, script, full_args, cwd
         ):
-            return "scheduler"
+            if verify is None or _wait_until(verify, timeout):
+                return "scheduler"
+            # 注册与 Start 都「成功」却没等到实例：几乎必然是同名任务正在运行，
+            # IgnoreNew 把启动变成了空操作。删掉这条空壳定义再退回 detached。
+            release_task(name)
         try:
             subprocess.Popen(
                 [interpreter, str(script), *full_args],

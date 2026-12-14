@@ -42,6 +42,31 @@ class TestTaskName(unittest.TestCase):
         self.assertLessEqual(len(name), wl.TASK_NAME_MAX)
         self.assertRegex(name, r"^[A-Za-z0-9_-]+$")
 
+    def test_role_separates_worker_from_watchdog(self):
+        """worker 与看护必须是两条任务：共用一条时看护的 Start 会被 IgnoreNew 静默忽略。"""
+        d = Path("/x/plugins/one")
+        worker = wl.task_name(d)
+        watchdog = wl.task_name(d, "watchdog")
+        self.assertNotEqual(worker, watchdog)
+        self.assertEqual(wl.task_name(d, wl.ROLE_WORKER), worker)
+        self.assertEqual(wl.task_name(d, wl.ROLE_WATCHDOG), watchdog)
+        for name in (worker, watchdog):
+            self.assertTrue(name.startswith(wl.TASK_PREFIX + "-"))
+            self.assertLessEqual(len(name), wl.TASK_NAME_MAX)
+            self.assertRegex(name, r"^[A-Za-z0-9_-]+$")
+
+    def test_worker_keeps_legacy_name(self):
+        """worker 沿用老名字，免得升级后凭空多出一条孤儿任务定义。"""
+        d = Path("/x/plugins/one")
+        digest = __import__("hashlib").sha1(str(d.resolve()).encode("utf-8")).hexdigest()
+        self.assertEqual(wl.task_name(d), "%s-%s" % (wl.TASK_PREFIX, digest[:10]))
+
+    def test_role_tag_drops_unsafe_chars(self):
+        """角色名只留 ASCII 字母数字：任务名要能被 schtasks 原样接受。"""
+        name = wl.task_name(Path("/x/one"), "看护 watchdog")
+        self.assertRegex(name, r"^[A-Za-z0-9_-]+$")
+        self.assertIn("watchdog", name)
+
 
 class TestPowerShellLiteral(unittest.TestCase):
     def test_doubles_single_quotes(self):
@@ -117,13 +142,19 @@ class TestLaunch(unittest.TestCase):
         self._real_run = wl.subprocess.run
         self._real_popen = wl.subprocess.Popen
         self._real_os = wl.os
+        self._real_register = wl._register_and_start
+        self._real_release = wl.release_task
         self._real_disabled = os.environ.pop(wl.ENV_NO_SCHEDULER, None)
         self.popen_calls = []
+        self.register_calls = []
+        self.release_calls = []
 
     def tearDown(self):
         wl.subprocess.run = self._real_run
         wl.subprocess.Popen = self._real_popen
         wl.os = self._real_os
+        wl._register_and_start = self._real_register
+        wl.release_task = self._real_release
         os.environ.pop(wl.ENV_NO_SCHEDULER, None)
         if self._real_disabled is not None:
             os.environ[wl.ENV_NO_SCHEDULER] = self._real_disabled
@@ -168,6 +199,63 @@ class TestLaunch(unittest.TestCase):
         mode = wl.launch(Path("/p/apply_after_exit.py"), [], Path("/p"))
         self.assertEqual(mode, "session")
         self.assertTrue(self.popen_calls[0][1].get("start_new_session"))
+
+    def test_register_uses_role_specific_task_name(self):
+        """看护注册的必须是自己的任务名，否则 worker 的定义会被 -Force 覆盖。"""
+        wl.subprocess.Popen = self._fake_popen
+
+        def _fake_register(name, *a, **k):
+            self.register_calls.append(name)
+            return True
+
+        wl._register_and_start = _fake_register
+        cwd = Path("C:\\p")
+        wl.launch(Path("C:\\p\\apply_after_exit.py"), ["--want=a=on"], cwd,
+                  role="watchdog", verify=lambda: True, verify_timeout=0)
+        self.assertEqual(self.register_calls, [wl.task_name(cwd, "watchdog")])
+        self.assertNotEqual(self.register_calls[0], wl.task_name(cwd))
+
+    def test_no_live_instance_is_not_reported_as_scheduler(self):
+        """核心回归：Start 返回 0 但没起新实例时，绝不能返回 "scheduler"。
+
+        这正是线上缺陷的形态——同名任务正在运行，-MultipleInstances IgnoreNew 让
+        Start-ScheduledTask 变成空操作，返回码依旧是 0。
+        """
+        wl.subprocess.Popen = self._fake_popen
+        wl._register_and_start = lambda *a, **k: True
+        wl.release_task = lambda name: self.release_calls.append(name) or True
+        wl.os = type("os_shim", (), {"name": "nt", "environ": os.environ})
+        mode = wl.launch(Path("C:\\p\\apply_after_exit.py"), ["--want=a=on"], Path("C:\\p"),
+                         role="watchdog", verify=lambda: False, verify_timeout=0)
+        self.assertEqual(mode, "detached")
+        self.assertEqual(len(self.popen_calls), 1, "校验失败后必须真的退回 detached 启动")
+        self.assertEqual(self.release_calls, [wl.task_name(Path("C:\\p"), "watchdog")],
+                         "空壳任务定义应被清掉")
+
+    def test_verified_instance_returns_scheduler(self):
+        """探针确认存活时才允许报 scheduler。"""
+        wl.subprocess.Popen = self._fake_popen
+        wl._register_and_start = lambda *a, **k: True
+        wl.release_task = lambda name: self.release_calls.append(name) or True
+        wl.os = type("os_shim", (), {"name": "nt", "environ": os.environ})
+        mode = wl.launch(Path("C:\\p\\apply_after_exit.py"), ["--want=a=on"], Path("C:\\p"),
+                         role="watchdog", verify=lambda: True, verify_timeout=0)
+        self.assertEqual(mode, "scheduler")
+        self.assertEqual(self.popen_calls, [])
+        self.assertEqual(self.release_calls, [])
+
+    def test_wait_until_tolerates_flaky_probe(self):
+        """探针抛异常只当「还没起来」，不能把启动流程炸掉。"""
+        calls = []
+
+        def _probe():
+            calls.append(1)
+            if len(calls) < 2:
+                raise OSError("文件还没写完")
+            return True
+
+        self.assertTrue(wl._wait_until(_probe, 5))
+        self.assertFalse(wl._wait_until(lambda: False, 0))
 
 
 class TestPortability(unittest.TestCase):
