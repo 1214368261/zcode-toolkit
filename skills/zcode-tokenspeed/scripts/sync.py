@@ -266,6 +266,55 @@ def read_options():
     return {}, None
 
 
+# ── 表驱动开关的状态判定 ────────────────────────────────────────────────
+# 六个表开关不能走 check_state() 的文本判据：zcode_patcher.py 的表分支打印的是
+# 「[✓] …已是目标状态」「[=] …无需改动」「[+] …完成」「N 个功能」这类措辞，
+# 与老补丁的「已打 / 未打 / 不适用」完全不同，一条判据都命中不了 → 一律 unknown
+# → run_sync 记成「未处理」后 continue → 补丁永不落地。
+# 0.7.1 的实测后果：_sync.log 每轮都报六个「状态未知」，app.asar 自 12-10 起未再改写，
+# auto_continue / 会话拖拽等新功能全部没装进去。
+#
+# 表分支自带机器可读契约（见 feature_table.CHECK_*），所以改用退出码判定：
+#   0=已就绪   11=未打   12=与本表不一致(重跑即可修)   13=没有可用客户端/表
+#
+# ⚠️ 必须**整表一次**判定，不能逐开关调 `--tps-inline --features-check`：
+# feature_table.run_one() 在 enabled 非空时只按这几个开关算目标产物，
+# 而 app.asar 里是六个开关的合集 → 每个单开关都会被算成 stale(12) → 每轮重复注入。
+# 只有 enabled 为空（不带开关）时它才读 asar 侧记录的开关集合
+# （feature_table.py: `if check and not list(enabled)`），那才是真实目标。
+TABLE_SWITCH_KEYS = ("tps_inline", "ctx_panel", "file_open",
+                     "sidebar_project", "composer_badge", "session_actions")
+TABLE_FLAG_TO_KEY = {flags[0]: key for key, flags, _ in PATCHES
+                     if key in TABLE_SWITCH_KEYS}
+TABLE_EXIT_STATE = {0: "on", 11: "off", 12: "stale", 13: "na"}
+
+_table_state_cache: dict[str, str] = {}
+
+
+def table_state() -> str:
+    """整表跑一次 `--features-check`，把退出码映射成 check_state() 的状态词。
+
+    一次同步里只起一个子进程：六个开关共享同一份结果（缓存在模块级）。
+    输出仍写进日志——只看退出码定位不了「表失配」的具体是哪个 op。
+
+    Returns:
+        "on" / "off" / "stale" / "na" / "unknown"（无法归类的退出码）。
+    """
+    cached = _table_state_cache.get("all")
+    if cached is not None:
+        return cached
+    r = subprocess.run([sys.executable, str(PATCHER), "--features-check"],
+                       capture_output=True, encoding="utf-8", errors="replace",
+                       cwd=str(HERE), timeout=300,
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"),
+                       **no_window_kwargs())
+    state = TABLE_EXIT_STATE.get(r.returncode, "unknown")
+    out = ((r.stdout or "") + (r.stderr or "")).strip()
+    log(f"$ zcode_patcher.py --features-check -> {state}(rc={r.returncode})\n{out}".rstrip())
+    _table_state_cache["all"] = state
+    return state
+
+
 def check_state(args) -> str:
     """跑 --check 判断当前注入状态：on / stale / off / na（本版本不适用）/ unknown。
 
@@ -290,6 +339,10 @@ def check_state(args) -> str:
       * 「已打（四组件均为当前版本），跳过」     → 真正的最新
     前者必须归为 stale（要求重跑），不能归为 on。
     """
+    # 表开关：整表一次探测（见上方 TABLE_* 注释），不走下面的文本判据。
+    if args and args[0] in TABLE_FLAG_TO_KEY:
+        return table_state()
+
     r = subprocess.run([sys.executable, str(PATCHER), *args, "--check"],
                        capture_output=True, encoding="utf-8", errors="replace",
                        cwd=str(HERE), timeout=120,
@@ -445,6 +498,7 @@ def run_sync(echo: bool = False) -> str:
         return "既没有已保存的开关，也读不到插件清单默认值 → 未做任何操作"
 
     changed, deferred, failed, skipped, refreshed = [], {}, [], [], []
+    _table_state_cache.clear()      # 每轮同步重新探测，避免沿用上一次（可能刚被写盘）的结论
     for key, args, repack in PATCHES:
         if key not in wanted:
             continue

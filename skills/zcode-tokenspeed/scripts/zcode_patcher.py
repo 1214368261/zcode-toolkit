@@ -2613,8 +2613,15 @@ def main() -> int:
             enabled = [s_ for s_ in known if s_ in wanted]
         print(f"=== 表驱动 {table_path.name}（{len(table.features)} 个功能）："
               f"{', '.join(enabled) if enabled else '无（仅还原）'} ===")
+        # --check 是「全局只读」语义，表分支也必须认它：sync.py 判断老补丁状态时
+        # 统一传 `*args + "--check"`，六个表开关因此变成 `--tps-inline --check`。
+        # 早先这里只读 args.features_check，`--check` 不置位 → check=False →
+        # 表分支走了写盘路径（_repack_asar + 写 state），而 2561 的运行中预检
+        # 又是 `not args.check`（带了 --check 反而跳过），于是「只想看状态」
+        # 变成「在 ZCode 运行时强写 asar」，锁冲突后进程被杀，留下 asar.zp-lock。
         return ft.run(asars, table, enabled,
-                      check=args.features_check, revert=args.features_revert,
+                      check=(args.features_check or args.check),
+                      revert=args.features_revert,
                       dry_run=args.dry_run, version=version)
 
     steps = [
