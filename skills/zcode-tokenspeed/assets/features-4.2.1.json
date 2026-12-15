@@ -1,0 +1,455 @@
+{
+ "version": "4.2.1",
+ "baseSha": "877aae0fcff60d2396d2701dae2f04e12a2846dd0f22b0ad7953a5867afd72ab",
+ "baseBytes": 7350101,
+ "enhancedSha": "137e81030da3b5efd86a9b2d5a8dab1a2d6c1f19dbce405375a7efad2ca00f50",
+ "enhancedBytes": 7373445,
+ "features": [
+  {
+   "id": "tps",
+   "name": "输入框 tok/s · 首字延迟 · 速度折线",
+   "switch": "tps_inline",
+   "ops": [
+    {
+     "old": "t.status===`model_request_failed`&&(e.lastErrorMessage=t.reason);",
+     "new": "t.status===`model_request_started`&&ZtpK(t.sessionId),t.status===`model_request_failed`&&(e.lastErrorMessage=t.reason);",
+     "left": "(e.taskKey,t);return;case`model.request.metrics`:(!t.querySource||t.querySource===`main_turn`)&&met({taskId:e.taskKey,requestId:t.requestId,",
+     "right": "urn;case`model.request.status`:{let n=jO(t);iet(e.taskKey,n,e.sourceCommandId),t.status===`model_request_failed`&&(e.lastErrorMessage=t.reason);return}case`stre"
+    },
+    {
+     "old": "case`stream.chunk`:{e.legacyFirstTokenObserved=!0,",
+     "new": "case`stream.chunk`:{ZtpF(t.sessionId,n,t.chunkLength||0,t.firstChunk),e.legacyFirstTokenObserved=!0,",
+     "left": "d:e.taskKey,requestId:t.requestId,inputTokens:t.inputTokens,cacheReadTokens:t.cacheReadTokens});return;case`model.request.status`:{let n=jO(",
+     "right": "model_request_failed`&&(e.lastErrorMessage=t.reason);return}case`stream.chunk`:{e.legacyFirstTokenObserved=!0,r&&e.foregroundFirstTokenAt===null&&(e.foregroundF"
+    },
+    {
+     "old": "t.kind===`usage.delta`&&(e.usage=Jet(e.usage,NO(t)),",
+     "new": "t.kind===`usage.delta`&&(e.usage=Jet(e.usage,NO(t)),ZtpCal((t.outputTokens||0)+(t.reasoningTokens||0)),",
+     "left": "mandId)}handleForegroundSubagentFact(e,t){if(t.kind===`model.request.status`){if(t.status!==`model_request_started`)return;e.modelName=PO(t.",
+     "right": ".providerName=t.providerHostname??``,this.syncForegroundSubagentToolAttribution(e);return}t.kind===`usage.delta`&&(e.usage=Jet(e.usage,NO(t)),e.requestCount+=1,"
+    },
+    {
+     "old": "isFinite(e.size)||e.used<=0||e.size<=0?null:e}function jon(",
+     "new": "isFinite(e.size)||e.used<=0||e.size<=0?null:e};var ZtpV=0,ZtpM=new Map,ZtpS=new Set,ZtpN=0,ZtpJ=new Map,ZtpW=0,ZtpR=[],ZtpL=new Map,ZtpLast=null,ZtpCPT=ZtpCPTLoad();var ZtpSid=null;function ZtpCls(v){return v>=80?'text-success':v>=40?'text-brand':v>=15?'text-foreground':'text-warning'}function ZtpSess(sid){if(sid===ZtpSid)return;ZtpSid=sid;ZtpV=0;ZtpW=0;ZtpR.length=0}function ZtpCPTLoad(){try{var v=parseFloat(globalThis.localStorage?.getItem(`zcode.tps.cpt`));return Number.isFinite(v)&&v>=1&&v<=8?v:3}catch(isFinite){return 3}}function ZtpCal(o){var i=ZtpLast;if(!i||!Number.isFinite(o)||o<=0)return;var m=ZtpM.get(i);if(!m||!(m.c>0))return;var v=m.c/o;if(!(v>=1&&v<=8))return;var nv=ZtpCPT*.5+v*.5;Math.abs(nv-ZtpCPT)>=.05&&function(){try{globalThis.localStorage?.setItem(`zcode.tps.cpt`,String(nv))}catch(isFinite){}}();ZtpCPT=nv;}function ZtpK(i){try{i&&ZtpJ.set(i,Date.now())}catch(isFinite){}}function ZtpQ(){return ZtpW}function ZtpF(i,t,c,f){try{ZtpLast=i;var m=ZtpM.get(i);m||(m={a:t,c:0},ZtpM.set(i,m));if(f){m.a=t,m.c=0,ZtpL.delete(i),i===ZtpSid&&(ZtpV=0,ZtpW=0,ZtpR.length=0);var s=ZtpJ.get(i);if(s){ZtpJ.delete(i),i===ZtpSid&&(ZtpW=Date.now()-s);var k0=Date.now();ZtpN=k0,ZtpNoti()}}m.c+=c;var w=ZtpL.get(i);w||(w=[],ZtpL.set(i,w)),w.push([t,m.c]);for(;w.length>2&&t-w[0][0]>3e3;)w.shift();var d=t-w[0][0];if(!(d>0))return;i===ZtpSid&&(ZtpV=(m.c-w[0][1])/ZtpCPT/d*1e3,ZtpR.push(ZtpV),ZtpR.length>20&&ZtpR.shift());var k=Date.now();k-ZtpN>=300&&(ZtpN=k,ZtpNoti())}catch(isFinite){}}function ZtpNoti(){try{ZtpS.forEach(function(x){try{x()}catch(isFinite){}})}catch(isFinite){}}function ZtpG(f){return ZtpS.add(f),function(){ZtpS.delete(f)}}function ZtpH(){return ZtpV}function ZtpSpark(){var a=ZtpR;if(a.length<2)return null;var mx=Math.max.apply(null,a),mn=Math.min.apply(null,a),rg=mx-mn||1,W=96,H=20,c=a.length,pts=[];for(var i=0;i<c;i++){var x=c<2?0:i/(c-1)*W,y=H-((a[i]-mn)/rg)*(H-2)-1;pts.push(x.toFixed(1)+','+y.toFixed(1))}return(0,$.jsx)('svg',{width:96,height:20,viewBox:'0 0 96 20',className:'shrink-0 '+ZtpCls(ZtpV),'aria-hidden':'true',children:(0,$.jsx)('polyline',{points:pts.join(' '),fill:'none',stroke:'currentColor','stroke-width':1.2,'stroke-linejoin':'round','stroke-linecap':'round'})})}function ZtpT({sid:Zs}){ZtpSess(Zs===void 0?null:Zs);var v=(0,Q.useSyncExternalStore)(ZtpG,ZtpH,ZtpH),w=(0,Q.useSyncExternalStore)(ZtpG,ZtpQ,ZtpQ);return v>0||w>0?(0,$.jsxs)(Q.Fragment,{children:[(0,$.jsx)(ZtpSpark,{}),(0,$.jsx)(`span`,{className:'shrink-0 text-ui-sm tabular-nums '+ZtpCls(v),children:(v>0?v.toFixed(1)+` tok/s`:``)+(v>0&&w>0?` · `:``)+(w>0?`首字 `+(w/1000).toFixed(1)+`s`:``)})]}):null}function jon(",
+     "left": "0);return n<=0?[]:[...t.entries()].map(([e,t])=>({chars:t,percent:t/n,source:e})).sort((e,t)=>t.chars-e.chars||Don[e.source]-Don[t.source])}",
+     "right": ".percent,style:Ton(t)}))}function Aon(e){return!e||!Number.isFinite(e.used)||!Number.isFinite(e.size)||e.used<=0||e.size<=0?null:e}function jon(e){return e?.sta"
+    },
+    {
+     "old": "",
+     "new": "(0,$.jsx)(ZtpT,{sid:s??null}),",
+     "left": "del_change`}),[de]),hi=(0,Q.useMemo)(()=>(0,$.jsxs)(`div`,{className:`flex min-w-0 items-center gap-1`,children:[Ie?null:(0,$.jsx)(`span`,{\"",
+     "right": "data-testid\":`remote-send-unavailable`,className:`max-w-40 text-right text-ui-sm text-foreground-subtle`,children:Ge.formatMessage({id:`remote.conversation.send"
+    }
+   ]
+  },
+  {
+   "id": "cacheRow",
+   "name": "上下文面板常显缓存命中率",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "xon=.78;",
+     "new": "xon=0   ;",
+     "left": "var(--color-usage-chart-1) 42%, var(--color-surface))`,`color-mix(in oklab, var(--color-usage-chart-1) 28%, var(--color-surface))`],bon=100,",
+     "right": "function Son(e,t,n={}){return gd(t,e,n)}function Con({locale:e,percent:t,size:n,used:r}){let i=new Intl.NumberFormat(e,{maximumFractionDigits:1,style:`percent`}"
+    }
+   ]
+  },
+  {
+   "id": "km",
+   "name": "上下文数字 K/M 单位（保留「万」）",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "Son(r,e)}/${Son(n,e,{maximumFractionDigits:0})}",
+     "new": "Zkf(r)}/${Zkf(n)}`+`",
+     "left": "d(t,e,n)}function qsn({locale:e,percent:t,size:n,used:r}){let i=new Intl.NumberFormat(e,{maximumFractionDigits:1,style:`percent`});return`${",
+     "right": " (${i.format(t)})`}function Jsn(e,t,n={}){return e==null||!Number.isFinite(e)||!n.showBelowThreshold&&e<Gsn?null:new Intl.NumberFormat(t,{maximumFractionDigits:"
+    },
+    {
+     "old": "function Son(e,t,n={}){return gd(t,e,n)}",
+     "new": "function Zkf(n){if(!Number.isFinite(n))return`--`;var a=Math.abs(n),v,d;if(a>=1e6){v=n/1e6,d=v>=100?0:1;return v.toFixed(d).replace(/\\.0$/,``)+`M`}if(a>=1e3){v=n/1e3,d=v>=1e3?0:1;return v.toFixed(d).replace(/\\.0$/,``)+`K`}return String(n)}function ZkW(n){if(!Number.isFinite(n)||Math.abs(n)<1e3)return``;var v=n/1e4,d=v>=100?0:v>=1?1:2,s=v.toFixed(d);s.indexOf(`.`)>=0&&(s=s.replace(/0+$/,``).replace(/\\.$/,``));return s+`万`}function Son(e,t,n={}){return gd(t,e,n)}",
+     "left": "lor-usage-chart-1) 42%, var(--color-surface))`,`color-mix(in oklab, var(--color-usage-chart-1) 28%, var(--color-surface))`],bon=100,xon=.78;",
+     "right": "function Con({locale:e,percent:t,size:n,used:r}){let i=new Intl.NumberFormat(e,{maximumFractionDigits:1,style:`percent`});return`${Son(r,e)}/${Son(n,e,{maximumF"
+    }
+   ]
+  },
+  {
+   "id": "cacheTok",
+   "name": "缓存命中率旁显示命中 token 量",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "className:`font-mono text-ui-sm text-foreground`,children:he})",
+     "new": "className:`font-mono text-ui-sm text-foreground`,children:he+ZctTok(v)})",
+     "left": ".format(e.percent)})]},e.source))})}):null,he?(0,$.jsxs)(`div`,{className:Z(`flex items-center justify-between gap-3 text-ui-sm`,ge.length>0",
+     "right": "lassName:`text-foreground-subtle`,children:i.formatMessage({id:`chat.contextUsage.cacheHitRate`})}),(0,$.jsx)(`span`,{className:`font-mono text-ui-sm text-foreg"
+    }
+   ]
+  },
+  {
+   "id": "breakdown",
+   "name": "面板明细：来源色点 · token 数 · 按占比排序",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "function Oon(e){let t=new Map;for(let n of e??[])!Number.isFinite(n.chars)||n.chars<=0||t.set(n.source,(t.get(n.source)??0)+n.chars);let n=[...t.values()].reduce((e,t)=>e+t,0);return n<=0?[]:[...t.entries()].map(([e,t])=>({chars:t,percent:t/n,source:e})).sort((e,t)=>t.chars-e.chars||Don[e.source]-Don[t.source])}",
+     "new": "function Oon(e){let t=new Map,o=new Map;for(let n of e??[]){if(!Number.isFinite(n.chars)||n.chars<=0)continue;t.set(n.source,(t.get(n.source)??0)+n.chars);let k=Number.isFinite(n.tokens)?n.tokens:0;k>0&&o.set(n.source,(o.get(n.source)??0)+k)}let n=[...t.values()].reduce((e,t)=>e+t,0),s=[...o.values()].reduce((e,t)=>e+t,0);if(n<=0&&s<=0)return[];return[...t.entries()].map(([e,r])=>({chars:r,tokens:o.get(e)||0,percent:s>0?(o.get(e)||0)/s:r/n,source:e})).sort((e,t)=>t.percent-e.percent||Don[e.source]-Don[t.source])}",
+     "left": "own.toolPrompt`,system_tool_schemas:`chat.contextUsage.breakdown.systemTools`,mcp_tool_schemas:`chat.contextUsage.breakdown.mcpTools`},Don={",
+     "right": "ies()].map(([e,t])=>({chars:t,percent:t/n,source:e})).sort((e,t)=>t.chars-e.chars||Don[e.source]-Don[t.source])}function kon(e){return e.map((e,t)=>({id:e.sourc"
+    },
+    {
+     "old": "children:ve.format(e.percent)})]},e.source))",
+     "new": "children:ve.format(e.percent)+(e.tokens>0?` · ${Zkf(e.tokens)}`:``)})]},e.source))",
+     "left": "Name:`size-2 shrink-0 rounded-sm border border-border`,style:Ton(t)}),(0,$.jsx)(`span`,{className:`min-w-0 truncate text-foreground-subtle`,",
+     "right": "}),(0,$.jsx)(`span`,{className:`ml-auto min-w-10 shrink-0 text-right font-mono text-ui-sm tabular-nums text-foreground`,children:ve.format(e.percent)})]},e.sour"
+    }
+   ]
+  },
+  {
+   "id": "dot",
+   "name": "明细行圆点加粗描边",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "size-2 shrink-0 rounded-sm border border-border`,style:Ton(t)",
+     "new": "size-2 shrink-0 rounded-sm border-2 border-border`,style:Ton(t)",
+     "left": "(e,t)=>(0,$.jsxs)(`div`,{className:`flex min-w-0 items-center gap-2 text-ui-sm`,children:[(0,$.jsx)(`span`,{\"aria-hidden\":`true`,className:`",
+     "right": "}),(0,$.jsx)(`span`,{className:`min-w-0 truncate text-foreground-subtle`,children:i.formatMessage({id:Xsn[e.source]})}),(0,$.jsx)(`span`,{className:`ml-auto min"
+    }
+   ]
+  },
+  {
+   "id": "cacheColor",
+   "name": "缓存命中率按数值着色",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "children:i.formatMessage({id:`chat.contextUsage.cacheHitRate`})}),(0,$.jsx)(`span`,{className:`font-mono text-ui-sm text-foreground`",
+     "new": "children:i.formatMessage({id:`chat.contextUsage.cacheHitRate`})}),(0,$.jsx)(`span`,{className:Z(`font-mono text-ui-sm`,(v?.cache?.hitRate??0)>=.8?`text-success`:(v?.cache?.hitRate??0)<.3?`text-warning`:`text-foreground`)",
+     "left": ",$.jsxs)(`div`,{className:Z(`flex items-center justify-between gap-3 text-ui-sm`,ge.length>0&&`border-t border-border pt-3`),children:[(0,$.",
+     "right": "d-subtle`,children:i.formatMessage({id:`chat.contextUsage.cacheHitRate`})}),(0,$.jsx)(`span`,{className:`font-mono text-ui-sm text-foreground`,children:he})]}):"
+    }
+   ]
+  },
+  {
+   "id": "progressRing",
+   "name": "占用进度条阈值描边告警",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "className:`ml-auto shrink-0 text-right font-mono text-ui-sm text-foreground-subtle`,children:be",
+     "new": "className:`ml-auto shrink-0 text-right font-mono text-ui-sm text-foreground-subtle`+(ye>=.9?` text-destructive`:ye>=.7?` text-warning`:``),children:be",
+     "left": ".jsxs)(`div`,{className:`space-y-2`,children:[(0,$.jsxs)(`div`,{className:`flex min-w-0 mb-3 items-center gap-3`,children:[(0,$.jsx)(`span`,",
+     "right": "at.contextUsage.title`})}),(0,$.jsx)(`span`,{className:`ml-auto shrink-0 text-right font-mono text-ui-sm text-foreground-subtle`,children:be})]}),(0,$.jsx)(Ns,{"
+    }
+   ]
+  },
+  {
+   "id": "palette",
+   "name": "上下文占比五色配色",
+   "switch": "ctx_panel",
+   "ops": [
+    {
+     "old": "`color-mix(in oklab, var(--color-usage-chart-1) 78%, var(--color-surface))`,`color-mix(in oklab, var(--color-usage-chart-1) 58%, var(--color-surface))`,`color-mix(in oklab, var(--color-usage-chart-1) 42%, var(--color-surface))`,`color-mix(in oklab, var(--color-usage-chart-1) 28%, var(--color-surface)",
+     "new": "`var(--color-usage-chart-2)`,`var(--color-usage-chart-3)`,`var(--color-usage-chart-4)`,`var(--color-usage-chart-5",
+     "left": "stopPropagation(),onClick:e=>{e.stopPropagation(),t()},children:(0,$.jsx)(Su,{\"aria-hidden\":`true`})})}var KQ=[`var(--color-usage-chart-1)`,",
+     "right": ")`],Zan=100,Qan=.78;function $an(e,t,n={}){return Qu(t,e,n)}function eon({locale:e,percent:t,size:n,used:r}){let i=new Intl.NumberFormat(e,{maximumFractionDigit"
+    }
+   ]
+  },
+  {
+   "id": "openWith",
+   "name": "文件用系统默认程序打开（含扩展名白名单）",
+   "switch": "file_open",
+   "ops": [
+    {
+     "old": "let V=(0,Q.useCallback)(()=>B.current(),[]);",
+     "new": "let V=(0,Q.useCallback)(()=>{globalThis.__zfsPrim=!0;try{return B.current()}finally{globalThis.__zfsPrim=!1}},[]);",
+     "left": "{type:`file`,title:e.title,path:e.path});return}n?.({path:e.path,label:e.label,pathKind:`file`,workspacePath:e.previewSource?.workspacePath,",
+     "right": "Identity,workspaceRemoteSessionId:e.previewSource?.workspaceRemoteSessionId})},B=(0,Q.useRef)(z);B.current=z;let V=(0,Q.useCallback)(()=>B.current(),[]);(0,Q.us"
+    },
+    {
+     "old": "onClick:e=>{L(e),z()}",
+     "new": "onClick:e=>{L(e),globalThis.__zfsPrim=!0;try{z()}finally{globalThis.__zfsPrim=!1}}",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "if(e.type===`website`){t?.(e.url);return}",
+     "new": "if(globalThis.__zfsPrim&&e.type===`file`&&d.canOpenLocalFiles&&d.openExternalFile){d.openExternalFile(e.path).then(function(v){v&&v.success===!1&&q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(v.error)})}).catch(function(x){q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(x)});});return}if(e.type===`website`){t?.(e.url);return}",
+     "left": "q.warn(`[OpenSplitButton] 获取第三方打开方式失败`,{path:e.path,error:n instanceof Error?n.message:String(n)})}finally{t===D.current&&P(!1)}},[j,N,d,e,h",
+     "right": "O.current&&!j&&!N&&(O.current=!0,R())},[a,h,m,R,j,N]);let z=()=>{if(a){y?H():F[0]&&ee(F[0]);return}if(e.type===`website`){t?.(e.url);return}if(r){r(e.previewSou"
+    },
+    {
+     "old": "function vcr(){",
+     "new": "var ZfsK=`zcode.fileTree.openWithSystemApp`,ZfsSub=new Set,ZfsV=ZfsGet();function ZfsGet(){try{var z=globalThis.localStorage?.getItem(ZfsK);return z===null||z===void 0?!0:z===`1`}catch{return!0}}function ZfsEmit(){ZfsV=ZfsGet(),ZfsSub.forEach(function(f){f()})}function ZfsSet(v){try{v?globalThis.localStorage?.setItem(ZfsK,`1`):globalThis.localStorage?.removeItem(ZfsK)}catch{}ZfsEmit()}function ZfsSnap(){return ZfsV}function ZfsTry(p,plat){var x=plat;if(!x||!x.canOpenLocalFiles||!x.openExternalFile)return!1;return x.openExternalFile(p).catch(function(e){q.warn(`[WorkspaceFileTree] 系统默认程序打开失败`,{path:p,error:String(e)})}),!0}function ZfsHook(){return(0,Q.useSyncExternalStore)(function(f){return ZfsSub.add(f),function(){ZfsSub.delete(f)}},ZfsSnap,ZfsSnap)}var ZfsXK=`zcode.fileTree.openWithSystemApp.exts`,ZfsXSub=new Set;function ZfsXGet(){try{var r=globalThis.localStorage?.getItem(ZfsXK);return r?r.split(`,`).filter(Boolean):[]}catch{return[]}}function ZfsXText(){try{return globalThis.localStorage?.getItem(ZfsXK)||``}catch{return``}}function ZfsXSet(v){var L=String(v||``).toLowerCase().split(/[\\s,;]+/).map(function(x){return x.replace(/^\\.+/ ,``)}).filter(Boolean),u=[];L.forEach(function(x){u.indexOf(x)<0&&u.push(x)});try{u.length?globalThis.localStorage?.setItem(ZfsXK,u.join(`,`)):globalThis.localStorage?.removeItem(ZfsXK)}catch{}ZfsXSub.forEach(function(f){f()})}function ZfsXMatch(p){if(!ZfsGet())return!1;var L=ZfsXGet();if(!L.length)return!0;var s=String(p||``).toLowerCase(),i=s.lastIndexOf(`.`);return i<0?!1:L.indexOf(s.slice(i+1))>=0}function ZfsXRow(){var s=(0,Q.useState)(ZfsXText()),v=s[0],set=s[1],a=`用系统默认程序打开的扩展名`,d=`逗号或空格分隔，例如 md, html, png。留空表示所有文件都用系统默认程序打开；仅在上一项开关开启时生效。`;return(0,$.jsx)(aB,{searchId:`settings.fileTree.openWithSystemAppExts`,label:a,description:d,controlLayout:`wide`,control:(0,$.jsx)(X,{type:`button`,size:`lg`,onClick:function(){ZfsXSet(v)},children:`保存`}),detail:(0,$.jsx)(uc,{size:`lg`,type:`text`,value:v,placeholder:`md, html, png`,onChange:function(e){set(e.currentTarget.value)},onKeyDown:function(e){e.key===`Enter`&&ZfsXSet(v)},className:`max-w-[520px] font-mono`})})}function ZfsRow(){var v=ZfsHook(),a=`文件用系统默认程序打开`,d=`双击文件时用系统关联程序打开，而不走 ZCode 内置预览与内置编辑器；下方扩展名列表可限定生效范围`;return(0,$.jsx)(aB,{searchId:`settings.fileTree.openWithSystemApp`,label:a,description:d,control:(0,$.jsx)(XA,{\"aria-label\":a,checked:v,onCheckedChange:function(e){ZfsSet(e===!0)}})})}function vcr(){",
+     "left": "`ghost`,size:`lg`,disabled:!_||a,onClick:()=>l(r),\"data-testid\":qVe,children:t.formatMessage({id:`common.cancel`})}),_&&!g?(0,$.jsx)(`span`,",
+     "right": "f-center text-ui-base text-foreground-subtle`,children:t.formatMessage({id:`settings.personalization.unsaved`})}):null]})]})}function vcr(){let{intl:e}=J(),{set"
+    },
+    {
+     "old": "(0,$.jsx)(oB,{children:(0,$.jsx)(vcr,{})})",
+     "new": "(0,$.jsxs)(oB,{children:[(0,$.jsx)(vcr,{}),(0,$.jsx)(ZfsRow,{}),(0,$.jsx)(ZfsXRow,{})]})",
+     "left": "ext-ui-base text-destructive`,children:f}):void 0}),e?(0,$.jsx)(ycr,{}):null]})}),e?(0,$.jsxs)(`section`,{className:`space-y-3`,children:[(0",
+     "right": "t-medium text-foreground-subtle`,children:o.formatMessage({id:`settings.browser.open.section`})}),(0,$.jsx)(oB,{children:(0,$.jsx)(vcr,{})})]}):null,e?(0,$.jsxs"
+    }
+   ]
+  },
+  {
+   "id": "sidebarCore",
+   "name": "侧栏公共组件（项目染色与排序的共同依赖）",
+   "switch": "sidebar_project",
+   "ops": [
+    {
+     "old": "function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "new": "var ZpcK='zcode.project.colors',ZpcSub=new Set,ZpcV=0,ZpcPresets=['#a1a1aa','#fb7185','#fb923c','#fbbf24','#34d399','#38bdf8','#a78bfa'];function ZpcAll(){try{var t=globalThis.localStorage?.getItem(ZpcK);return t?JSON.parse(t)||{}:{}}catch(e){return{}}}function ZpcGet(p){var a=ZpcAll(),c=a[p];return typeof c==='string'&&c?c:''}function ZpcEmit(){ZpcV++;ZpcSub.forEach(function(f){f()})}function ZpcSet(p,c){var a=ZpcAll();c?a[p]=c:delete a[p];try{globalThis.localStorage?.setItem(ZpcK,JSON.stringify(a))}catch(e){}ZpcEmit()}function ZpcHook(p){var v=(0,Q.useSyncExternalStore)(function(f){return ZpcSub.add(f),function(){ZpcSub.delete(f)}},function(){return ZpcV},function(){return ZpcV});return ZpcGet(p)}function ZpcDot({projectId:p}){var c=ZpcHook(p);return c?(0,$.jsx)('span',{className:'inline-block size-2 shrink-0 rounded-full','aria-hidden':'true',style:{backgroundColor:c}}):null}function ZpcPick({value:v,onChange:o,onPick:k}){return(0,$.jsxs)('div',{className:'flex flex-wrap items-center gap-1.5',children:[ZpcPresets.map(function(c){return(0,$.jsx)('button',{type:'button',key:c,title:c,onPointerDown:function(ev){ev.stopPropagation(),ev.preventDefault(),o(c)},className:Z('size-5 rounded-full border-2',v===c?'border-foreground':'border-transparent'),style:{backgroundColor:c}})}),(0,$.jsxs)('div',{title:'自定义颜色',className:'relative size-5 rounded-full border-2 border-transparent',style:{background:'conic-gradient(#fb7185,#fbbf24,#34d399,#38bdf8,#a78bfa,#fb7185)'},children:[(0,$.jsx)('input',{type:'color',value:v||'#a1a1aa',onPointerDown:function(ev){ev.stopPropagation()},onChange:function(ev){o(ev.target.value)},className:'absolute inset-0 size-full cursor-pointer opacity-0'})]}),v?(0,$.jsx)('button',{type:'button',title:'清除',onPointerDown:function(ev){ev.stopPropagation(),ev.preventDefault(),o('')},className:'flex size-5 items-center justify-center rounded-full border border-border text-ui-sm leading-none text-foreground-subtle',children:'×'}):null]})}function ZpcSection({projectId:p,onPick:k}){var c=ZpcHook(p);return(0,$.jsxs)(Q.Fragment,{children:[(0,$.jsx)(fC,{}),(0,$.jsx)(dC,{children:'项目颜色'}),(0,$.jsx)('div',{className:'px-2 pb-1',children:(0,$.jsx)(ZpcPick,{value:c,onChange:function(x){ZpcSet(p,x)},onPick:k})})]})}var ZpoK='zcode.project.sessionOrder',ZpoSub=new Set,ZpoV=0,ZpoLast=-1,ZpoAt=-1,ZpoSrc=null;function ZpoAll(){try{var t=globalThis.localStorage?.getItem(ZpoK);return t?JSON.parse(t)||{}:{}}catch(e){return{}}}function ZpoGet(p){var a=ZpoAll(),l=a[p];return Array.isArray(l)?l:[]}function ZpoEmit(){ZpoV++;ZpoSub.forEach(function(f){f()})}function ZpoSet(p,l){var a=ZpoAll();l&&l.length?a[p]=l:delete a[p];try{globalThis.localStorage?.setItem(ZpoK,JSON.stringify(a))}catch(e){}ZpoEmit()}function ZpoHook(){return(0,Q.useSyncExternalStore)(function(f){return ZpoSub.add(f),function(){ZpoSub.delete(f)}},function(){return ZpoV},function(){return ZpoV})}function ZpoSort(list,order){if(!order||!order.length)return list;var m=new Map;order.forEach(function(id,i){m.set(id,i)});var mx=-Infinity,mid=[],top=[],rest=[];list.forEach(function(x){if(m.has(x.taskId)){var u=Number(x.updatedAt)||0;u>mx&&(mx=u),mid.push(x)}});list.forEach(function(x){if(m.has(x.taskId))return;((Number(x.updatedAt)||0)>mx?top:rest).push(x)});mid.sort(function(a,b){return m.get(a.taskId)-m.get(b.taskId)});return top.concat(mid,rest)}function ZpoIdx(list,id){for(var i=0;i<list.length;i++)if(list[i].taskId===id)return i;return -1}function ZpoClear(){ZpoLast=-1,ZpoAt=-1,ZpoSrc=null;ZpoNative(!1);if(typeof document==='undefined')return;var n=document.querySelectorAll('[data-zpo-line]');for(var i=0;i<n.length;i++)n[i].style.display='none'}function ZpoNative(h){if(typeof document==='undefined')return;var st=globalThis.__zpoCss;if(!st){try{st=document.createElement('style'),st.textContent='body.zpo-drag [data-testid=\"project-drop-indicator\"],body.zpo-drag [data-testid=\"project-session-drop-target\"]{display:none!important}',(document.head||document.documentElement).appendChild(st),globalThis.__zpoCss=st}catch(e){return}}try{document.body&&document.body.classList&&document.body.classList.toggle('zpo-drag',!!h)}catch(e){}}function ZpoRead(dt){if(ZpoSrc)return ZpoSrc;try{if(typeof hB==='function'){var o=hB(dt);if(o&&typeof o.sessionId==='string')return o}}catch(e){}try{var ts=Array.from(dt&&dt.types||[]),i,k,v,j;for(i=0;i<ts.length;i++){k=ts[i];if(k==='text/plain'||k==='text/uri-list'||k==='text/html'||k==='Files')continue;v=dt.getData(k);if(!v)continue;j=JSON.parse(v);if(j&&typeof j.sessionId==='string')return j}}catch(e){}return null}function ZpoHover(ev,i){var t=ZpoRead(ev.dataTransfer);if(!t)return!1;var r=ev.currentTarget.getBoundingClientRect(),after=ev.clientY>r.top+r.height/2;ZpoAt=after?i+1:i;var root=ev.currentTarget.parentElement,n=document.querySelectorAll('[data-zpo-line]');for(var k=0;k<n.length;k++){var el=n[k];if(root&&root.contains(el)&&Number(el.getAttribute('data-zpo-line'))===i){el.style.display='block',el.style.top=after?'100%':'0'}else el.style.display='none'}return ZpoNative(!0),!0}function ZpoEnter(ev,list){var t=ZpoRead(ev.dataTransfer);if(!t)return!1;if(ZpoIdx(list,t.sessionId)<0)return!1;ev.stopPropagation();return!0}function ZpoOver(ev,i,pid,list){var t=ZpoRead(ev.dataTransfer);if(!t)return;if(ZpoIdx(list,t.sessionId)<0)return;ev.preventDefault();ev.stopPropagation();try{ev.dataTransfer.dropEffect='move'}catch(e){}ZpoLast=i,ZpoHover(ev,i)}function ZpoDrop(ev,i,pid,list){var t=ZpoRead(ev.dataTransfer);if(!t)return;var from=ZpoIdx(list,t.sessionId);if(from<0)return;ev.preventDefault();ev.stopPropagation();ZpoHover(ev,i);var at=ZpoAt<0?i:ZpoAt;ZpoClear();if(at>from)at--;if(at===from)return;var ids=list.map(function(x){return x.taskId}),mv=ids.splice(from,1)[0];ids.splice(at,0,mv);ZpoSet(pid,ids)}function ZpoResetTasks(){var a=ZpoAll(),gd=!1;for(var k in a){if(Object.prototype.hasOwnProperty.call(a,k)&&k.indexOf('__')===0){delete a[k],gd=!0}}if(!gd)return;try{globalThis.localStorage?.setItem(ZpoK,JSON.stringify(a))}catch(e){}ZpoEmit()};function ZctTok(v){var c=v&&v.cache;if(!c)return``;var t=c.totalCacheReadTokens;t==null&&(t=c.cacheReadTokens);if(!Number.isFinite(t)||t<=0)return``;return` · ${Zkf(t)}`}function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "left": "entity?.trim()||s)?g:void 0,showCreateButton:!1,showFooter:!1,showEmptyState:!1,taskRowVariant:r,hoverEnabled:!o.isWebRemoteControl,sortBy:`",
+     "right": "inned:l,onArchiveTask:u,isArchived:e.archived,onSetTaskUnread:d,renameOnDoubleClick:a})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=`project`,showEmpty"
+    }
+   ]
+  },
+  {
+   "id": "projColor",
+   "name": "侧栏项目颜色（文件夹图标染色 + 取色器）",
+   "switch": "sidebar_project",
+   "ops": [
+    {
+     "old": "dragEnabled:T}){let{intl:E}=J(),D=e=>E.formatMessage({id:`project.${e}`})",
+     "new": "dragEnabled:T}){let ZpcC=ZpcHook(e.id),ZpcRef=(0,Q.useRef)(null),{intl:E}=J(),D=e=>E.formatMessage({id:`project.${e}`})",
+     "left": ":i,tasks:a,hasUnread:o=!1,onCreate:s,onOpenProjectDraft:c,onViewFiles:l,onEdit:u,onDelete:d,onPin:f,onSelect:p,refresh:m,availability:h=ajt,",
+     "right": "ns:y=ojt,editable:b,isOpen:x,attributes:S,listeners:C,setActivatorNodeRef:w,dragEnabled:T}){let{intl:E}=J(),D=e=>E.formatMessage({id:`project.${e}`}),O=t?QN({st"
+    },
+    {
+     "old": "(0,$.jsx)(cP,{rootCount:e.roots.length,className:`size-4 shrink-0 text-foreground-subtle`})",
+     "new": "(0,$.jsx)(cP,{rootCount:e.roots.length,className:`size-4 shrink-0 text-foreground-subtle`,style:ZpcC?{color:ZpcC,fill:ZpcC}:{fill:'currentColor'}})",
+     "left": "aria-disabled\":!1,children:[(0,$.jsxs)(`span`,{className:`flex size-4 shrink-0 items-center justify-center`,\"aria-hidden\":`true`,children:[(",
+     "right": "dren:O?(0,$.jsx)(Tz,{presentation:O,project:!0}):(0,$.jsx)(cP,{rootCount:e.roots.length,className:`size-4 shrink-0 text-foreground-subtle`})}),e.pinned?(0,$.jsx"
+    },
+    {
+     "old": "}):null]}),(0,$.jsxs)(`span`,{className:`flex min-w-0 items-baseline gap-2`,children:[",
+     "new": "}):null]}),(0,$.jsx)('input',{ref:ZpcRef,type:'color',value:ZpcC||'#a1a1aa',onChange:function(ev){ZpcSet(e.id,ev.target.value)},tabIndex:-1,'aria-hidden':'true',style:{position:'fixed',left:-9999,top:-9999,width:1,height:1,opacity:0}}),(0,$.jsxs)(`span`,{className:`flex min-w-0 items-baseline gap-2`,children:[",
+     "left": "sentation:O,project:!0}):(0,$.jsx)(cP,{rootCount:e.roots.length,className:`size-4 shrink-0 text-foreground-subtle`})}),e.pinned?(0,$.jsx)(su",
+     "right": "l]}),(0,$.jsxs)(`span`,{className:`flex min-w-0 items-baseline gap-2`,children:[(0,$.jsx)(`span`,{className:`truncate text-ui-base text-foreground-subtle`,child"
+    },
+    {
+     "old": "(0,$.jsx)(oC,{align:`end`,children:(0,$.jsx)(Ez,{actions:M})})",
+     "new": "(0,$.jsx)(oC,{align:`end`,children:(0,$.jsxs)(Q.Fragment,{children:[(0,$.jsx)(Ez,{actions:M}),(0,$.jsx)(ZpcSection,{projectId:e.id,onPick:function(){ZpcRef.current&&ZpcRef.current.click()}})]})})",
+     "left": "sx)(eS,{title:j,children:(0,$.jsx)(aC,{asChild:!0,children:(0,$.jsx)(X,{\"data-testid\":`virtual-project-menu`,variant:`ghost`,size:`icon-sm`,",
+     "right": "ubtle hover:text-foreground`,children:(0,$.jsx)(rl,{className:`size-3.5`})})})}),(0,$.jsx)(oC,{align:`end`,children:(0,$.jsx)(Ez,{actions:M})})]}),h.online?(0,$"
+    }
+   ]
+  },
+  {
+   "id": "projOrder",
+   "name": "项目内会话拖拽排序（手动优先，时间兜底）",
+   "switch": "sidebar_project",
+   "ops": [
+    {
+     "old": "showEmptyState:i=!0}){let{intl:a,locale:o}=J(),s=r===`timeline`",
+     "new": "showEmptyState:i=!0,projectId:ZpoP}){let{intl:a,locale:o}=J(),ZpoKey=ZpoP||'__'+r+'__',ZpoT=ZpoHook(),s=r===`timeline`",
+     "left": "r:!1,showEmptyState:!1,taskRowVariant:r,hoverEnabled:!o.isWebRemoteControl,sortBy:`updated`,onSelectTask:h,onRenameTask:c,onSetTaskPinned:l,",
+     "right": "nDoubleClick:a})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=`project`,showEmptyState:i=!0}){let{intl:a,locale:o}=J(),s=r===`timeline`||r===`unread`,c="
+    },
+    {
+     "old": "[...e].sort((e,t)=>iN(e,t,r)),[e,r]",
+     "new": "ZpoSort([...e].sort((e,t)=>iN(e,t,r)),ZpoGet(ZpoKey)),[e,r,ZpoKey,ZpoT]",
+     "left": "rchived:e.archived,onSetTaskUnread:d,renameOnDoubleClick:a})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=`project`,showEmptyState:i",
+     "right": "==`timeline`||r===`unread`,c=s?20:5,[l,u]=(0,Q.useState)(c),[d,f]=(0,Q.useState)(!1),p=(0,Q.useMemo)(()=>[...e].sort((e,t)=>iN(e,t,r)),[e,r]),m=(0,Q.useContext)"
+    },
+    {
+     "old": "(0,$.jsx)(rjt,{task:e,onSelect:t,refresh:n,",
+     "new": "(0,$.jsx)('div',{'data-zpo-index':i,style:{position:'relative'},draggable:!0,onDragStart:function(ev){var o={kind:'zcode/session',workspacePath:e.workspacePath,sessionId:e.taskId};e.workspaceIdentity&&e.workspaceIdentity.trim()&&(o.workspaceIdentity=e.workspaceIdentity);ZpoSrc=o;try{ev.dataTransfer.effectAllowed='move',ev.dataTransfer.setData('application/x-zcode-session',JSON.stringify(o)),ev.dataTransfer.setData('text/plain',e.taskId)}catch(x){}},onDragEnd:function(){ZpoSrc=null,ZpoClear()},onDragOver:function(ev){ZpoOver(ev,i,ZpoKey,p)},onDragEnter:function(ev){ZpoEnter(ev,p)},onDragLeave:function(ev){if(ZpoLast===i)ZpoClear()},onDrop:function(ev){ZpoDrop(ev,i,ZpoKey,p)},children:(0,$.jsxs)(Q.Fragment,{children:[(0,$.jsx)('div',{'data-zpo-line':i,'aria-hidden':'true',style:{display:'none',position:'absolute',left:'20px',right:'8px',top:'0',height:'2px',borderRadius:'1px',background:'var(--color-icon-blue, var(--color-brand))',transform:'translateY(-50%)',zIndex:20,pointerEvents:'none'},children:(0,$.jsx)('span',{style:{position:'absolute',left:'-4px',top:'50%',width:'8px',height:'8px',marginTop:'-4px',borderRadius:'9999px',border:'2px solid var(--color-icon-blue, var(--color-brand))',background:'var(--color-surface)'}})}),(0,$.jsx)(rjt,{task:e,onSelect:t,refresh:n,",
+     "left": "e({id:`taskList.pinnedSection`})}):null,g.map((e,i)=>(0,$.jsxs)(Q.Fragment,{children:[v[i]?(0,$.jsx)(`h3`,{\"data-timeline-date-heading\":v[i]",
+     "right": "se font-medium text-foreground-subtle`,children:a.formatMessage({id:v[i].id},v[i].values)}):null,(0,$.jsx)(rjt,{task:e,onSelect:t,refresh:n,variant:s?`timeline`"
+    },
+    {
+     "old": "})]},JSON.stringify([e.hostId,e.workspaceIdentity?.trim()||e.workspacePath,e.taskId])))",
+     "new": "})]})})]},JSON.stringify([e.hostId,e.workspaceIdentity?.trim()||e.workspacePath,e.taskId])))",
+     "left": "e-heading\":v[i].key,className:`px-2.5 pt-2 pb-1 text-ui-base font-medium text-foreground-subtle`,children:a.formatMessage({id:v[i].id},v[i].",
+     "right": "`,showFiles:r===`pinned`,renameOnDoubleClick:r!==`unread`})]},JSON.stringify([e.hostId,e.workspaceIdentity?.trim()||e.workspacePath,e.taskId]))),_?(0,$.jsx)(X,{"
+    },
+    {
+     "old": "(0,$.jsx)(wz,{tasks:a,onSelect:p,refresh:m})",
+     "new": "(0,$.jsx)(wz,{tasks:a,onSelect:p,refresh:m,projectId:e.id})",
+     "left": "",
+     "right": ""
+    }
+   ]
+  },
+  {
+   "id": "badge",
+   "name": "输入框字数 / 行数角标",
+   "switch": "composer_badge",
+   "ops": [
+    {
+     "old": "function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "new": "function ZctBadge({text:t}){if(!t)return null;var s=String(t);if(!s)return null;var n=s.replace(/\\s+/g,'').length;if(n<1)return null;var L=s.split('\\n').length;return(0,$.jsx)('span',{className:'pointer-events-none absolute right-3 top-2 z-10 select-none text-ui-xs tabular-nums text-foreground-subtlest',children:n+' 字 · '+L+' 行'})}function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "left": "entity?.trim()||s)?g:void 0,showCreateButton:!1,showFooter:!1,showEmptyState:!1,taskRowVariant:r,hoverEnabled:!o.isWebRemoteControl,sortBy:`",
+     "right": "inned:l,onArchiveTask:u,isArchived:e.archived,onSetTaskUnread:d,renameOnDoubleClick:a})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=`project`,showEmpty"
+    },
+    {
+     "old": "let Ae=(0,Q.useCallback)(e=>{ye.current=e,z?.(e)},[z])",
+     "new": "let[ZctT,ZctSetT]=(0,Q.useState)(''),Ae=(0,Q.useCallback)(e=>{ye.current=e,ZctSetT(e),z?.(e)},[z])",
+     "left": ".formatMessage({id:`chat.composer.actionMenu`}),Oe=de.formatMessage({id:`chat.composer.workspaceFileDragHint`}),ke=!!w||h||g;(0,Q.useEffect)",
+     "right": "rrent=i,otn(()=>{he.current?.getMarkdown()!==i&&he.current?.setText(i)})))},[i,he,a]);let Ae=(0,Q.useCallback)(e=>{ye.current=e,z?.(e)},[z]),je=(0,Q.useCallback"
+    },
+    {
+     "old": "children:[ze?(0,$.jsx)(`div`,{className:`pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-accent/55 backdrop-blur-sm`",
+     "new": "children:[(0,$.jsx)(ZctBadge,{text:ZctT}),ze?(0,$.jsx)(`div`,{className:`pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-accent/55 backdrop-blur-sm`",
+     "left": "er bg-input p-3 shadow-(--shadow-composer-soft) transition-colors hover:border-input-border-hover focus-within:!border-input-border-focused ",
+     "right": "$.jsx)(`div`,{className:`pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-accent/55 backdrop-blur-sm`,children:(0,$.jsx"
+    }
+   ]
+  },
+  {
+   "id": "retry",
+   "name": "消息「重试」按钮 + 上游中断自动续写「继续」（官方 retryTurn；3 次/5 分钟，跳过配额与鉴权类错误）",
+   "switch": "session_actions",
+   "ops": [
+    {
+     "old": "",
+     "new": "(0,$.jsx)(ZrtBtn,{rowId:e,entityId:t,onRetry:Qr});",
+     "left": "t&&O&&O({rowId:e,entityId:t})},[t,O,e]);",
+     "right": "return(0,$.jsxs)(SW,{className:Z(p,`has-[[data-bot-group-delivery]]:opacity-100`"
+    },
+    {
+     "old": ",onFork:d,onFeedbackChange:f,className:p})",
+     "new": ",onFork:d,onFeedbackChange:f,onRetry:Qr,className:p})",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "(0,$.jsx)(ZrtBtn,{rowId:e,entityId:t,onRetry:Qr});",
+     "new": "(0,$.jsx)(ZrtBtn,{rowId:e,entityId:t,onRetry:Qr,sid:s});",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "new": "var ZraK='zcode.autoRetry.state',ZraMax=3,ZraWin=300000;var ZraPat=/upstream stream ended|may be incomplete|completion event|premature close|socket hang up|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|peer closed|error decoding response|stream ended before|connection reset|bad gateway|service unavailable|gateway timeout|overloaded|close_notify|响应流未完整下发|受控账号服务器响应中断|网络请求未完成|插件已关闭|响应中断|连接被重置|连接中断|\\b(500|502|503|504|529)\\b/i;var ZraNeg=/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|context.{0,12}length|max.{0,8}tokens|参数|invalid request|model not found|content[_ ]?policy|sensitive|敏感/i;function ZraLoad(){try{var o=JSON.parse(globalThis.sessionStorage?.getItem(ZraK)||'null');return o&&typeof o.n==='number'?o:{n:0,firstAt:0}}catch(e){return{n:0,firstAt:0}}}function ZraSave(o){try{globalThis.sessionStorage?.setItem(ZraK,JSON.stringify(o))}catch(e){}}function ZraMark(sid,msg){try{var x=String(msg||'');if(!sid||!x||ZraNeg.test(x)||!ZraPat.test(x))return;globalThis.__zra={sid:sid,at:Date.now()}}catch(e){}}function ZraTake(sid){try{var a=globalThis.__zra;if(!a||a.sid!==sid)return 0;if(Date.now()-a.at>120000){globalThis.__zra=null;return 0}var o=ZraLoad();if(!o.firstAt||Date.now()-o.firstAt>ZraWin)o={n:0,firstAt:Date.now()};globalThis.__zra=null;if(o.n>=ZraMax)return 0;o.n+=1;ZraSave(o);return o.n}catch(e){return 0}}var ZrtBtn=(0,Q.memo)(function({rowId:e,entityId:t,onRetry:g,sid:s}){var ok=typeof g==='function',fired=(0,Q.useRef)(!1),a=(0,Q.useState)(!1),b=a[0],c=a[1],d=(0,Q.useCallback)(function(){if(b||!ok)return;c(!0);Promise.resolve(g({rowId:e,entityId:t})).then(function(r){c(!1);if(r&&(r.status==='accepted'||r.status==='duplicate')){try{lc('已重新发起生成')}catch(x){}return}try{lc('重试被拒绝：'+((r&&(r.reasonCode||r.status))||'未知原因'))}catch(x){}},function(r){c(!1);q.warn('[ZrtBtn] 重试失败',{error:String(r)});try{lc('重试失败：'+String(r&&r.message||r))}catch(x){}})},[b,ok,g,e,t]);if(!ok)return null;return(0,$.jsx)(CW,{label:'重试',tooltip:'重新生成这条回复（官方 retryTurn）',\"data-testid\":'zrt-retry-'+String(e),onClick:d,children:(0,$.jsx)(pu,{className:'size-3.5'})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=",
+     "left": "entity?.trim()||s)?g:void 0,showCreateButton:!1,showFooter:!1,showEmptyState:!1,taskRowVariant:r,hoverEnabled:!o.isWebRemoteControl,sortBy:`",
+     "right": "inned:l,onArchiveTask:u,isArchived:e.archived,onSetTaskUnread:d,renameOnDoubleClick:a})})});function wz({tasks:e,onSelect:t,refresh:n,kind:r=`project`,showEmpty"
+    }
+   ]
+  },
+  {
+   "id": "timestamp",
+   "name": "消息时间戳常显",
+   "switch": "composer_badge",
+   "ops": [
+    {
+     "old": "C?(0,$.jsx)(`span`,{className:`select-none text-ui-sm text-foreground-subtlest`,children:C}):null,c?(0,$.jsx)(PWt,{turnId:c,sourceCommandIds:l}):null]})",
+     "new": "(C||c)?(0,$.jsxs)('div',{className:'flex flex-col gap-1',children:[C?(0,$.jsx)('span',{className:'select-none text-ui-sm text-foreground-subtlest',children:C}):null,c?(0,$.jsx)(PWt,{turnId:c,sourceCommandIds:l}):null]}):null]})",
+     "left": "(S),worktreeAvailable:D.available,inWorktree:D.inWorktree,onForkHere:E,onForkToWorktree:k}):(0,$.jsx)(CW,{\"aria-label\":S,label:S,tooltip:w(S",
+     "right": "`span`,{className:`select-none text-ui-sm text-foreground-subtlest`,children:C}):null,c?(0,$.jsx)(PWt,{turnId:c,sourceCommandIds:l}):null]})}),wjn=(0,Q.memo)(fu"
+    }
+   ]
+  },
+  {
+   "id": "fileLink",
+   "name": "消息里的文件链接用系统默认程序打开",
+   "switch": "file_open",
+   "ops": [
+    {
+     "old": "function nZt(e){return Pd()?",
+     "new": "var ZlkOn=function(p){try{if(globalThis.localStorage?.getItem('zcode.fileTree.openWithSystemApp')!=='1')return!1}catch(e){return!1}var L;try{var s=globalThis.localStorage?.getItem('zcode.fileTree.openWithSystemApp.exts');L=s?s.split(',').map(function(x){return x.trim().toLowerCase()}).filter(Boolean):[]}catch(e){L=[]}if(L.length>0){var q=String(p||'').toLowerCase(),i=q.lastIndexOf('.');if(i<0)return!1;if(L.indexOf(q.slice(i+1))<0)return!1}return!0};var ZlkOpen=function(path,plat,fb){if(!ZlkOn(path))return!1;var x=plat;if(!x||!x.canOpenLocalFiles||!x.openExternalFile)return!1;var done=!1;function fb1(err){if(done)return;done=!0;if(err)q.warn('[fileLink] 系统默认程序打开失败',{path:path,error:String(err)});try{lc('[fileLink] 打开失败：'+String(err||'未知原因')+'，已回落内置预览')}catch(e2){}fb()}try{var r=x.openExternalFile(path);if(r&&typeof r.then==='function'){r.then(function(v){(v&&v.success===!1)&&fb1(v.error)},function(e){fb1(e)});return!0}if(r&&r.success===!1){fb1(r.error);return!0}return!0}catch(e){fb1(e);return!0}};function nZt(e){return Pd()?",
+     "left": ",...a},o){return(0,$.jsxs)(`button`,{ref:o,type:`button`,className:Z(iZt,`cursor-pointer`,t),title:r.path,onClick:i,...a,children:[(0,$.jsx)",
+     "right": ":`ml-0.5 shrink-0 self-center`}),(0,$.jsx)(`span`,{className:`min-w-0 self-baseline truncate`,children:e})]})});function DQt(e){return yd()?(0,$.jsx)(OQt,{...e}"
+    },
+    {
+     "old": "(0,$.jsx)(tZt,{className:e,fileIconSrc:t,fileLink:n,onOpen:r,children:n.label})",
+     "new": "(0,$.jsx)(tZt,{className:e,fileIconSrc:t,fileLink:n,onOpen:function(){if(ZlkOpen(n.path,a,function(){return r()}))return;r()},children:n.label})",
+     "left": "开方式失败`,{path:n.path,error:e instanceof Error?e.message:String(e)})}finally{e===y.current&&_(!1)}},[n.path,g,a,o,u,p.load,b]),C=s===`file`&&!",
+     "right": "e:e=>e&&void S(),children:[(0,$.jsx)(kI,{asChild:!0,children:(0,$.jsx)(tZt,{className:e,fileIconSrc:t,fileLink:n,onOpen:r,children:n.label})}),(0,$.jsxs)(AI,{cl"
+    },
+    {
+     "old": "(0,$.jsxs)(jI,{onSelect:r,children:[(0,$.jsx)(ru,{\"aria-hidden\":`true`,className:`size-4`}),i.formatMessage({id:`common.open`})]})",
+     "new": "(0,$.jsxs)(jI,{onSelect:function(){if(ZlkOpen(n.path,a,function(){return r()}))return;r()},children:[(0,$.jsx)(bu,{\"aria-hidden\":`true`,className:`size-4`}),i.formatMessage({id:`common.open`})]})",
+     "left": "anOpenLocalFiles&&a.openExternalFile);return(0,$.jsxs)(OI,{onOpenChange:e=>e&&void S(),children:[(0,$.jsx)(kI,{asChild:!0,children:(0,$.jsx)",
+     "right": "children:[(0,$.jsxs)(jI,{onSelect:r,children:[(0,$.jsx)(ru,{\"aria-hidden\":`true`,className:`size-4`}),i.formatMessage({id:`common.open`})]}),a.canOpenLocalFiles"
+    }
+   ]
+  },
+  {
+   "id": "resetOrder",
+   "name": "项目右键清空拖拽排序（恢复默认）",
+   "switch": "sidebar_project",
+   "ops": [
+    {
+     "old": "M=[...y,",
+     "new": "M=[...y,{id:'zpo-reset',label:'清空拖拽排序（恢复默认）',icon:Xc,run:function(){try{ZpoSet(e.id,[]);lc('已恢复默认排序')}catch(x){}}},",
+     "left": null,
+     "right": null
+    }
+   ]
+  },
+  {
+   "id": "taskReset",
+   "name": "任务分区清空拖拽排序（恢复默认）",
+   "switch": "sidebar_project",
+   "ops": [
+    {
+     "old": "(0,$.jsx)(eS,{title:i.formatMessage({id:`commandCenter.open`}),shortcut:nd(`k`)",
+     "new": "(0,$.jsx)(eS,{title:'清空任务区拖拽排序（恢复默认）',children:(0,$.jsx)(X,{variant:`ghost`,size:`icon-sm`,className:`shrink-0 text-foreground-subtle hover:text-foreground`,'aria-label':'清空任务区拖拽排序（恢复默认）',onClick:function(){try{ZpoResetTasks(),lc('任务区已恢复默认排序')}catch(e){}},children:(0,$.jsx)(pu,{className:`size-3.5`})})}),(0,$.jsx)(eS,{title:i.formatMessage({id:`commandCenter.open`}),shortcut:nd(`k`)",
+     "left": "en:[(0,$.jsx)(`span`,{\"data-testid\":`sidebar-list-title`,className:`min-w-0 flex-1 truncate px-2.5 text-ui-base font-medium text-foreground-",
+     "right": "r,className:t===`grouped`?`flex items-center gap-1`:`hidden`}),(0,$.jsx)(eS,{title:i.formatMessage({id:`commandCenter.open`}),shortcut:nd(`k`),children:(0,$.jsx"
+    }
+   ]
+  },
+  {
+   "id": "deleteTask",
+   "name": "会话右键「永久删除」",
+   "switch": "session_actions",
+   "ops": [
+    {
+     "old": "JAt.displayName=`MemoTaskItem`;",
+     "new": "function ZdtSvc(task){try{var st=uo.getState(),b=st&&st.baseServices,s=null,rid=task&&task.remoteSessionId?String(task.remoteSessionId).trim():``;if(rid&&st.sessionsById&&st.sessionsById[rid]&&st.sessionsById[rid].services)s=st.sessionsById[rid].services;if(!s)s=b;return(s&&s.zcodeTaskService)||null}catch(ve){return null}}\nfunction ZdtSay(m){try{lc(String(m))}catch(ve){}}\nfunction ZdtRun(task){\nif(!task||!task.taskId){ZdtSay('无法删除：缺少任务信息');return}\nvar s=ZdtSvc(task);\nif(!s||typeof s.permanentlyDeleteArchivedTask!=='function'){ZdtSay('无法删除：当前版本不支持永久删除');return}\nvar title=task.title||task.taskId,ok=!0;\ntry{ok=globalThis.confirm('永久删除会话「'+title+'」？\\n\\n将调用官方归档删除接口，删除后不可恢复。')}catch(ve){ok=!0}\nif(!ok)return;\nvar addr={workspacePath:task.workspacePath,workspaceIdentity:task.workspaceIdentity,taskId:task.taskId};\nvar prev=function(n){\nreturn Promise.resolve().then(function(){return s.previewArchivedTaskDeletion(addr)}).then(function(pv){\nif(pv&&pv.blockedReason==='not-archived'&&n>0)return new Promise(function(r){setTimeout(r,400)}).then(function(){return prev(n-1)});\nreturn pv\n})};\n(task.archived?Promise.resolve():Promise.resolve().then(function(){return s.archiveTask(addr)}))\n.then(function(){return prev(2)})\n.then(function(pv){\nif(pv&&pv.blockedReason&&pv.blockedReason!=='not-archived')throw new Error('已拒绝：'+pv.blockedReason);\nif(!pv||!pv.revision)throw new Error('缺少 revision，无法执行永久删除');\nreturn s.permanentlyDeleteArchivedTask({workspacePath:addr.workspacePath,workspaceIdentity:addr.workspaceIdentity,taskId:addr.taskId,revision:pv.revision,operationId:(globalThis.crypto&&globalThis.crypto.randomUUID)?globalThis.crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)})\n})\n.then(function(res){\nif(res&&res.status==='deleted'){ZdtSay(res.retainedArtifacts>0?('已删除会话，保留 '+res.retainedArtifacts+' 个附件'):'已永久删除会话');setTimeout(function(){try{globalThis.location.reload()}catch(ve){}},300);return}\nvar why=(res&&(res.reason||res.status))||'未知原因';\nq.warn('[ZdtRun] 永久删除未完成',{taskId:task.taskId,status:res&&res.status,reason:res&&res.reason});\nZdtSay('删除未完成：'+why)\n})\n.catch(function(ve){\nvar m=(ve&&(ve.message||ve.code))||String(ve);\nq.warn('[ZdtRun] 永久删除失败',{taskId:task.taskId,error:m});\nZdtSay('删除失败：'+m)\n})}\nfunction ZdtMenu(q,A,m,h,intl){return q?(0,$.jsxs)($.Fragment,{children:[(0,$.jsx)(h,{}),(0,$.jsx)(m,{onSelect:q,children:'永久删除（不可恢复）'})]}):null}JAt.displayName=`MemoTaskItem`;",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "onViewModelTrajectory:O,onOpenProviderConfig:k}){let A=c||l;return",
+     "new": "onViewModelTrajectory:O,onOpenProviderConfig:k,onPermanentDelete:ZdtDel}){let A=c||l;return",
+     "left": "MobileUnsupportedActions:p=!1,Item:m,Separator:h,onTogglePinTask:g,onStartRenameTask:_,onArchiveTask:v,onMarkTaskAsUnread:y,onRestartTask:b,",
+     "right": "er:C,onCopyWorkspacePath:w,onCopyTaskPath:T,onCopyTaskLogPath:E,onCopySessionId:D,onViewModelTrajectory:O,onOpenProviderConfig:k}){let A=c||l;return(0,$.jsxs)($"
+    },
+    {
+     "old": "taskList.feedback`})})]}):null]})}",
+     "new": "taskList.feedback`})})]}):null,ZdtMenu(ZdtDel,A,m,h)]})}",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "onViewModelTrajectory:y,onOpenProviderConfig:b,disableTaskActions:x=!1,disabledReason:S,archiveDisabledReason:C}){return",
+     "new": "onViewModelTrajectory:y,onOpenProviderConfig:b,disableTaskActions:x=!1,disabledReason:S,archiveDisabledReason:C,onPermanentDelete:dp}){return",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "onViewModelTrajectory:y,onOpenProviderConfig:b,disableTaskActions:x,disabledReason:S,archiveDisabledReason:C})]})}",
+     "new": "onViewModelTrajectory:y,onOpenProviderConfig:b,disableTaskActions:x,disabledReason:S,archiveDisabledReason:C,onPermanentDelete:dp})]})}",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "onOpenProviderConfig:()=>{C()}})}",
+     "new": "onOpenProviderConfig:()=>{C()},onPermanentDelete:()=>{ZdtRun(r)}})}",
+     "left": "{x(o.formatMessage({id:`appHeader.copyLogPath`}),v.path)},onCopySessionId:()=>{x(o.formatMessage({id:`appHeader.copySessionId`}),r.taskId)},",
+     "right": "State().requestOpen({taskId:r.taskId,workspaceKey:r.workspaceIdentity?.trim()||t,title:w})},onOpenProviderConfig:()=>{C()}})}function PLt(){let{intl:e}=J();retu"
+    }
+   ]
+  },
+  {
+   "id": "auto_continue",
+   "switch": "session_actions",
+   "ops": [
+    {
+     "old": ",[Ka,qn,ai,Ja,hr,t,l,u]),Xa=(0,Q.useCallback)(()=>{In.current?.()},[])",
+     "new": ",[Ka,qn,ai,Ja,hr,t,l,u]),ZacCont=(0,Q.useEffect)(function(_){if(Fe&&n!==`subagent`)return;var c=Ye&&Ye.control;if(!t||!c)return;var p=c.phase;if(p==='completedSuccess'){if(globalThis.__zcAc&&globalThis.__zcAc.m)delete globalThis.__zcAc.m[t];return}if(p!=='completedInterrupted'&&p!=='error')return;var le=c.lastError||null,msg=String((le&&(le.displayMessage||le.message||le.code))||'');var st=globalThis.__zcAc=globalThis.__zcAc||{m:{},MAX:3,WIN:300000,GAP:6000,neg:/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|invalid request|model not found|content[_ ]?policy|敏感/i};if(st.neg.test(msg))return;var s=st.m[t]||(st.m[t]={n:0,ts:0,firedAt:0}),now=Date.now();if(now-s.firedAt<st.GAP)return;if(now-s.ts>st.WIN){s.n=0;s.ts=now}if(s.n>=st.MAX)return;s.n+=1;s.ts=now;s.firedAt=now;var k=s.n;try{lc('上游中断，已自动发送「继续」(第'+k+'次)')}catch(x){}console.warn('[autoContinue] 发送继续',{sessionId:t,attempt:k,phase:p,sub:n===`subagent`});setTimeout(function(){try{Ha('继续')}catch(x){console.warn('[autoContinue] 发送失败',{error:String(x)})}},1200+k*1200)},[t,Ye&&Ye.control&&Ye.control.phase,Ye&&Ye.control&&Ye.control.lastError]),Xa=(0,Q.useCallback)(()=>{In.current?.()},[])",
+     "left": "tTaskGroupId:void 0;return qn.enqueue(async()=>{try{return await Ja(e,i,r,a,o)}catch(e){if(t===null&&oU(e))return hr(),`blocked`;throw e}})}",
+     "right": ",Za=(0,Q.useCallback)(async(e,n)=>{let r=GLn({draftMode:t===null,inputRoutingMode:ln.current?.inputRouting.mode??null,heldQueueDisposition:n?.heldQueueDispositi"
+    }
+   ]
+  }
+ ]
+}
