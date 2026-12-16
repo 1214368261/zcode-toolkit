@@ -2,8 +2,8 @@
  "version": "4.2.1",
  "baseSha": "877aae0fcff60d2396d2701dae2f04e12a2846dd0f22b0ad7953a5867afd72ab",
  "baseBytes": 7350101,
- "enhancedSha": "137e81030da3b5efd86a9b2d5a8dab1a2d6c1f19dbce405375a7efad2ca00f50",
- "enhancedBytes": 7373445,
+ "enhancedSha": "e581b2158c200c33f7c93bd7b80efec87934f25a64cf5548c396b1c8e2f647d6",
+ "enhancedBytes": 7374197,
  "features": [
   {
    "id": "tps",
@@ -445,9 +445,15 @@
    "ops": [
     {
      "old": ",[Ka,qn,ai,Ja,hr,t,l,u]),Xa=(0,Q.useCallback)(()=>{In.current?.()},[])",
-     "new": ",[Ka,qn,ai,Ja,hr,t,l,u]),ZacCont=(0,Q.useEffect)(function(_){if(Fe&&n!==`subagent`)return;var c=Ye&&Ye.control;if(!t||!c)return;var p=c.phase;if(p==='completedSuccess'){if(globalThis.__zcAc&&globalThis.__zcAc.m)delete globalThis.__zcAc.m[t];return}if(p!=='completedInterrupted'&&p!=='error')return;var le=c.lastError||null,msg=String((le&&(le.displayMessage||le.message||le.code))||'');var st=globalThis.__zcAc=globalThis.__zcAc||{m:{},MAX:3,WIN:300000,GAP:6000,neg:/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|invalid request|model not found|content[_ ]?policy|敏感/i};if(st.neg.test(msg))return;var s=st.m[t]||(st.m[t]={n:0,ts:0,firedAt:0}),now=Date.now();if(now-s.firedAt<st.GAP)return;if(now-s.ts>st.WIN){s.n=0;s.ts=now}if(s.n>=st.MAX)return;s.n+=1;s.ts=now;s.firedAt=now;var k=s.n;try{lc('上游中断，已自动发送「继续」(第'+k+'次)')}catch(x){}console.warn('[autoContinue] 发送继续',{sessionId:t,attempt:k,phase:p,sub:n===`subagent`});setTimeout(function(){try{Ha('继续')}catch(x){console.warn('[autoContinue] 发送失败',{error:String(x)})}},1200+k*1200)},[t,Ye&&Ye.control&&Ye.control.phase,Ye&&Ye.control&&Ye.control.lastError]),Xa=(0,Q.useCallback)(()=>{In.current?.()},[])",
-     "left": "tTaskGroupId:void 0;return qn.enqueue(async()=>{try{return await Ja(e,i,r,a,o)}catch(e){if(t===null&&oU(e))return hr(),`blocked`;throw e}})}",
-     "right": ",Za=(0,Q.useCallback)(async(e,n)=>{let r=GLn({draftMode:t===null,inputRoutingMode:ln.current?.inputRouting.mode??null,heldQueueDisposition:n?.heldQueueDispositi"
+     "new": ",[Ka,qn,ai,Ja,hr,t,l,u]),ZacCont=(0,Q.useEffect)(function(_){if(Fe&&n!==`subagent`)return;var c=Ye&&Ye.control;if(!t||!c)return;try{var wi=globalThis.__zcAcI;if(wi&&wi[t])return}catch(x){}var p=c.phase;var st=globalThis.__zcAc=globalThis.__zcAc||{m:{},MAX:3,WIN:300000,GAP:6000,neg:/402|401|403|balance|quota|insufficient|credit|unauthori[sz]ed|forbidden|invalid[_ ]?api[_ ]?key|余额|额度|欠费|鉴权|认证失败|权限不足|无效的?密钥|上下文.*(超|过长)|invalid request|model not found|content[_ ]?policy|敏感|客户端中断|用户取消|用户中断|user[ _]?cancell?ed|user[ _]?abort|aborted by user|cancell?ed by user/i,up:/流|stream|tls|closed|reset|timeout|超时|服务退出|未完整|断开|interrupt/i};if(p==='running'){try{if(globalThis.__zcAcI)delete globalThis.__zcAcI[t]}catch(x){}return}if(p==='completedSuccess'){if(st.m&&st.m[t])delete st.m[t];try{if(globalThis.__zcAcI)delete globalThis.__zcAcI[t]}catch(x){}return}if(p!=='completedInterrupted'&&p!=='error')return;var le=c.lastError||null;if(!le)return;var msg=String(le.displayMessage||le.message||le.code||'');if(!msg)return;if(st.neg.test(msg))return;if(p==='completedInterrupted'&&!st.up.test(msg))return;var at=(le.at===void 0||le.at===null)?('m:'+msg.slice(0,160)):String(le.at);var s=st.m[t]||(st.m[t]={n:0,ts:0,firedAt:0,at:''});if(at&&s.at===at)return;var now=Date.now();if(now-s.firedAt<st.GAP)return;if(now-s.ts>st.WIN){s.n=0;s.ts=now}if(s.n>=st.MAX)return;s.n+=1;s.ts=now;s.firedAt=now;s.at=at;var k=s.n;try{lc('上游中断，已自动发送「继续」(第'+k+'次)')}catch(x){}console.warn('[autoContinue] 发送继续',{sessionId:t,attempt:k,phase:p,errorAt:at,sub:n===`subagent`});setTimeout(function(){try{try{var w=globalThis.__zcAcI=globalThis.__zcAcI||{};w[t]=Date.now()}catch(x){};Ha('继续')}catch(x){console.warn('[autoContinue] 发送失败',{error:String(x)})}},1200+k*1200)},[t,Ye&&Ye.control&&Ye.control.phase,Ye&&Ye.control&&Ye.control.lastError]),Xa=(0,Q.useCallback)(()=>{In.current?.()},[])",
+     "left": "",
+     "right": ""
+    },
+    {
+     "old": "noteInterruptIntent(e){let t=this.activeCommandBySessionId.get(e.sessionId)",
+     "new": "noteInterruptIntent(e){try{var w=globalThis.__zcAcI=globalThis.__zcAcI||{};w[e.sessionId]=Date.now()}catch(x){}let t=this.activeCommandBySessionId.get(e.sessionId)",
+     "left": "",
+     "right": ""
     }
    ]
   }
