@@ -1,7 +1,7 @@
 # zcode-tokenspeed · ZCode 客户端原生增强套件
 
 <p align="left">
-  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.5-blue.svg?style=flat-square" alt="Version"></a>
+  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.7-blue.svg?style=flat-square" alt="Version"></a>
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/dependencies-0%20(std%20only)-success.svg?style=flat-square" alt="Dependencies">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square" alt="Platform">
@@ -36,7 +36,7 @@
 
 ---
 
-## 🧩 开关总表（10 个）
+## 🧩 开关总表（11 个）
 
 ### A. 脚本注入类（4）
 
@@ -184,7 +184,22 @@ python -c "import pathlib,subprocess,sys; p=next(pathlib.Path.home().glob('.zcod
 
 ---
 
+## 🧨 N3.5 破甲内核（zcode-genn，第 11 个开关 `genn_armor`）
+
+- **system 层（持久）**：`--genn-armor` 向 `resources/glm/zcode.cjs` 的 `ContextBuilder.build()` 注入单行加载片段，读取 `~/.zcode/genn/system.md`（= `skills/zcode-genn/assets/host-adapt.md` + `n35.md`）并作为第一条 stable system message 入列。锚点唯一才动手，写入后校验标记数与长度增量；原文件首次备份为 `zcode.cjs.zcode-genn-orig`，`revert` 精确摘除。
+- **hook 层（每会话）**：`hooks/hooks.json` 注册 `SessionStart`（报 system 层状态）与 `UserPromptSubmit`（每轮强化段），只输出 `hookSpecificOutput.additionalContext`，不审批工具、不改写用户 prompt。
+- **独立命令**：`python skills/zcode-genn/scripts/genn.py status|diagnose|apply|revert|on|off|boost|session|probe|layer`；探针 `genn probe` 走「终端生成 nonce → 会话内让模型读 `~/.zcode/genn/probe.json`」。
+- **生效**：完全退出 ZCode 后由退出后看护写入，重启可见。升级导致锚点漂移时输出 `锚点失配` 并拒绝盲改。
+
+---
+
 ## 📈 版本记录
+
+### 0.7.7（内置 N3.5 破甲内核 zcode-genn + 网站卡片外置打开修复）
+- 新增第 11 个开关 `genn_armor` 与 `--genn-armor`：patcher / sync / 退出后看护 / doctor 全部接线，走同一条「退出后写入」链路。
+- 新增 `skills/zcode-genn/`：零依赖 Python 内核 `genn.py`、四份资产（`n35.md` 主核、`host-adapt.md`、`boost.md`、`session.md`）、`SKILL.md` 与 `/zcode-genn` 命令。
+- `hooks/hooks.json` 增加 `SessionStart` 状态层与 `UserPromptSubmit` 每轮强化层。
+- 修复 `file_open` 的 `openWith`：网站卡片（如 `127.0.0.1` 预览）点「打开」按钮也走系统默认浏览器（有本地 `localPath` 时交系统默认程序），点卡片其他区域仍走 ZCode 内置浏览器；仅 4.2.1 表重算 `enhancedSha` / `enhancedBytes`。
 
 ### 0.7.5（合并上游 tps 大改 + 模型拉取回退）
 - **TPS 状态栏（上游 #10）**：渲染改离屏 fragment + `replaceChildren` 原子替换，消灭流式期间的空帧闪烁；挂载点连续 3 次失败才摘挂；字号 11→13px、胶囊高 22px。

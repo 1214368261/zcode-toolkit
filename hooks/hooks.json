@@ -10,6 +10,28 @@
             "timeoutMs": 120000
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/skills/zcode-genn/scripts/genn.py\" hook || python3 \"${CLAUDE_PLUGIN_ROOT}/skills/zcode-genn/scripts/genn.py\" hook",
+            "shell": true,
+            "timeoutMs": 15000
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PLUGIN_ROOT}/skills/zcode-genn/scripts/genn.py\" hook || python3 \"${CLAUDE_PLUGIN_ROOT}/skills/zcode-genn/scripts/genn.py\" hook",
+            "shell": true,
+            "timeoutMs": 15000
+          }
+        ]
       }
     ]
   }

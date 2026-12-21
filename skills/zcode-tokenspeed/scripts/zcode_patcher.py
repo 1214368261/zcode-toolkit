@@ -107,6 +107,7 @@ ALL_PATCH_FLAGS = (
     "tps_footer",
     "model_puller",
     "enhance_prompt",
+    "genn_armor",
 ) + TABLE_SWITCH_NAMES
 
 
@@ -2445,6 +2446,35 @@ def zcode_running() -> bool:
         return False
 
 
+def _load_genn_module():
+    """加载同仓的 zcode-genn 内核模块（skills/zcode-genn/scripts/genn.py）；失败时抛异常由 run_step 收敛。"""
+    import importlib.util
+    genn_py = Path(__file__).resolve().parents[2] / "zcode-genn" / "scripts" / "genn.py"
+    if not genn_py.is_file():
+        raise FileNotFoundError(f"缺少 zcode-genn 内核：{genn_py}")
+    spec = importlib.util.spec_from_file_location("zcode_genn_core", genn_py)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"无法加载：{genn_py}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _process_genn_armor(asar: Path, args) -> bool:
+    """把 --genn-armor 转交给 zcode-genn 内核：目标为 asar 同级的 resources/glm/zcode.cjs。
+
+    check 模式下目标缺失按「不适用」计成功（保持 --all --check 的只读语义与退出码）；
+    其余模式下缺失计失败。运行中保护已由 main 预检统一负责，这里不再重复探测进程。
+    """
+    cjs = Path(asar).parent / "glm" / "zcode.cjs"
+    if not cjs.is_file():
+        print(f"[{'i' if args.check else '!'}] N3.5 破甲内核: 不适用（未找到 {cjs}）")
+        return bool(args.check)
+    genn = _load_genn_module()
+    op = "check" if args.check else ("revert" if args.revert else "apply")
+    return genn.run_op(op, bundle=str(cjs), dry_run=bool(args.dry_run), guard_running=False)
+
+
 def main() -> int:
     safe_stdio()          # 输出被重定向时 cp936 会编不出 ✓/✗，先把这条路封死
     ap = argparse.ArgumentParser(
@@ -2486,6 +2516,9 @@ def main() -> int:
     ):
         ap.add_argument("--" + _name.replace("_", "-"), dest=_name,
                         action="store_true", help=_help)
+    ap.add_argument("--genn-armor", action="store_true",
+                    help="N3.5 破甲内核：向 resources/glm/zcode.cjs 注入 system 层加载片段，"
+                         "并组装 ~/.zcode/genn/system.md（配合 skills/zcode-genn）")
     ap.add_argument("--features", action="append", metavar="LIST|all",
                     help="表驱动模式：按开关名应用 renderer 功能（逗号分隔，"
                          "如 ctx_panel,file_open；给 all 等于全部 6 组）。"
@@ -2537,6 +2570,7 @@ def main() -> int:
     table_flags = tuple(getattr(args, n) for n in TABLE_SWITCH_NAMES)
     asar_flags = any((args.usage_chart, args.tps_footer,
                       args.model_puller, args.enhance_prompt,
+                      args.genn_armor,
                       args.features, args.features_check,
                       args.features_revert) + table_flags)
     if not asar_flags:
@@ -2642,6 +2676,8 @@ def main() -> int:
          lambda a: process_enhance_prompt(a, args.check, args.revert,
                                           Path(args.enhance_src) if args.enhance_src else None,
                                           dry_run=args.dry_run, version=version)),
+        (args.genn_armor, "N3.5 破甲内核注入",
+         lambda a: _process_genn_armor(a, args)),
     ]
     for enabled, title, fn in steps:
         if not enabled:

@@ -2,8 +2,8 @@
  "version": "4.2.1",
  "baseSha": "877aae0fcff60d2396d2701dae2f04e12a2846dd0f22b0ad7953a5867afd72ab",
  "baseBytes": 7350101,
- "enhancedSha": "e581b2158c200c33f7c93bd7b80efec87934f25a64cf5548c396b1c8e2f647d6",
- "enhancedBytes": 7374197,
+ "enhancedSha": "57ffb951a06ea57f80b32eaf0a33f6886b30c5b5edb8c42e56d167c219150fba",
+ "enhancedBytes": 7374720,
  "features": [
   {
    "id": "tps",
@@ -177,7 +177,7 @@
     },
     {
      "old": "if(e.type===`website`){t?.(e.url);return}",
-     "new": "if(globalThis.__zfsPrim&&e.type===`file`&&d.canOpenLocalFiles&&d.openExternalFile){d.openExternalFile(e.path).then(function(v){v&&v.success===!1&&q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(v.error)})}).catch(function(x){q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(x)});});return}if(e.type===`website`){t?.(e.url);return}",
+     "new": "if(globalThis.__zfsPrim&&e.type===`file`&&d.canOpenLocalFiles&&d.openExternalFile){d.openExternalFile(e.path).then(function(v){v&&v.success===!1&&q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(v.error)})}).catch(function(x){q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.path,error:String(x)});});return}if(globalThis.__zfsPrim&&e.type===`website`){if(e.localPath&&d.openExternalFile){d.openExternalFile(e.localPath).then(function(v){v&&v.success===!1&&q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.localPath,error:String(v.error)})}).catch(function(x){q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.localPath,error:String(x)})});return}if(d.openExternal){try{d.openExternal(e.url);return}catch(x){q.warn(`[OpenSplitButton] 系统默认程序打开失败`,{path:e.url,error:String(x)})}}}if(e.type===`website`){t?.(e.url);return}",
      "left": "q.warn(`[OpenSplitButton] 获取第三方打开方式失败`,{path:e.path,error:n instanceof Error?n.message:String(n)})}finally{t===D.current&&P(!1)}},[j,N,d,e,h",
      "right": "O.current&&!j&&!N&&(O.current=!0,R())},[a,h,m,R,j,N]);let z=()=>{if(a){y?H():F[0]&&ee(F[0]);return}if(e.type===`website`){t?.(e.url);return}if(r){r(e.previewSou"
     },
