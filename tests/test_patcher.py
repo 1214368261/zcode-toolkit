@@ -2496,7 +2496,7 @@ class TestConsoleEncoding(unittest.TestCase):
         self.assertNotIn("UnicodeEncodeError", out, out[-600:])
         self.assertNotIn("Traceback", out, out[-600:])
         self.assertIn("执行汇总", out)
-        self.assertIn("合计 5 项", out)
+        self.assertIn("合计 4 项", out)
 
 
 class TestZcodeLogScan(unittest.TestCase):

@@ -1,6 +1,6 @@
 {
   "name": "zcode-tokenspeed",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "ZCode 桌面客户端全方位原生体验增强套件：TPS 实时状态栏、提示词多模型智能润色、用量图表去截断与设置页模型拉取。内置客户端升级自动感知与无感自愈看护，全量幂等、安全可还原，支持按需逐项开关。",
   "author": {
     "name": "c80361619"
@@ -66,12 +66,6 @@
       "type": "boolean",
       "title": "会话操作增强",
       "description": "消息下方「重试」按钮 + 任务右键「永久删除」。永久删除走官方 archive→永久删除链路，带二次确认；不可恢复，不想用时在插件配置里关掉。",
-      "default": true
-    },
-    "genn_armor": {
-      "type": "boolean",
-      "title": "N3.5 破甲内核（zcode-genn）",
-      "description": "在 resources/glm/zcode.cjs 的 ContextBuilder 注入 system 层加载片段（读 ~/.zcode/genn/system.md），并启用 SessionStart / UserPromptSubmit 两个 hook 注入强化层。零依赖、字节级幂等、可精确还原；默认开启，需要完全退出 ZCode 后写入。",
       "default": true
     }
   }

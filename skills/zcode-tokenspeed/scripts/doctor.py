@@ -67,14 +67,13 @@ PATCH_KEYS = [
     ("sidebar_project", "侧栏项目增强"),
     ("composer_badge", "输入框字数角标"),
     ("session_actions", "重试与永久删除"),
-    ("genn_armor", "N3.5 破甲内核"),
 ]
 # 「重打包级」= 要改写整个 app.asar（其余几项只改字节级原地覆盖）。
 # 注意：zcode_patcher.py 只要发现 ZCode.exe 在跑就一律拒绝写入，
 # 所以都得等退出后由看护写。这个集合只用来区分「改的东西有多重」，不再代表「要不要重启」。
 REPACK_KEYS = {"tps_footer", "enhance_prompt", "model_puller"} | {
     "tps_inline", "ctx_panel", "file_open",
-    "sidebar_project", "composer_badge", "session_actions", "genn_armor"}
+    "sidebar_project", "composer_badge", "session_actions"}
 
 OK, WARN, BAD, INFO = "  [√]", "  [!]", "  [×]", "  [i]"
 

@@ -76,8 +76,6 @@ PATCHES = [
     ("sidebar_project", ["--sidebar-project"], True),
     ("composer_badge", ["--composer-badge"], True),
     ("session_actions", ["--session-actions"], True),
-    # N3.5 破甲内核：改的是 resources/glm/zcode.cjs（运行时被锁），同样交给退出后看护
-    ("genn_armor", ["--genn-armor"], True),
 ]
 
 
