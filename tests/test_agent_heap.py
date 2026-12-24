@@ -39,6 +39,10 @@ def _entry_source(fn_js: bytes) -> bytes:
 
 class TestAgentHeapPatch(unittest.TestCase):
     def setUp(self):
+        patcher = __import__("unittest.mock", fromlist=["patch"]).patch.object(ahp, "_cleanup_manual_env_overrides", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+    def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name) / "install"
@@ -160,6 +164,38 @@ class TestAgentHeapPatch(unittest.TestCase):
         self.assertIsNone(spawn_info["runAsNode"])
         self.assertEqual(lines["EXPLICIT"], "/custom/agent")
         self.assertEqual(lines["FALLBACK"], "electron-should-be-replaced|1")
+
+
+
+
+import unittest.mock as mock
+
+
+class TestManualEnvCleanup(unittest.TestCase):
+    """插件打上 8G 补丁后必须清掉旧手工环境变量，防止绕过插件 storagePreparationEntry。"""
+
+    def test_cleanup_deletes_expected_keys_and_survives_errors(self):
+        fake_key = object()
+        fake_winreg = mock.MagicMock()
+        fake_winreg.HKEY_CURRENT_USER = 0x80000001
+        fake_winreg.KEY_SET_VALUE = 2
+        fake_winreg.KEY_QUERY_VALUE = 1
+        fake_winreg.OpenKey.return_value.__enter__.return_value = fake_key
+        fake_winreg.DeleteValue.side_effect = [None, FileNotFoundError(), None]
+        fake_user32 = mock.MagicMock()
+        fake_ctypes = mock.MagicMock()
+        fake_ctypes.windll.user32 = fake_user32
+        fake_ctypes.byref.return_value = None
+        fake_ctypes.c_ulong.return_value = 0
+        with mock.patch.dict("sys.modules", {"winreg": fake_winreg, "ctypes": fake_ctypes}):
+            with mock.patch.object(ahp.os, "name", "nt"):
+                ahp._cleanup_manual_env_overrides()
+        names = [c.args[1] for c in fake_winreg.DeleteValue.call_args_list]
+        self.assertEqual(names, [
+            "ZCODE_AGENT_SERVER_COMMAND",
+            "ZCODE_AGENT_SERVER_ARGS_JSON",
+            "ZCODE_AGENT_SERVER_CWD",
+        ])
 
 
 if __name__ == "__main__":

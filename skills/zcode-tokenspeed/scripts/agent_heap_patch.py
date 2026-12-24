@@ -40,6 +40,7 @@ ZCode 桌面端默认用 Electron 自带的 ``process.execPath`` 加 ``ELECTRON_
 from __future__ import annotations
 
 import base64
+import os
 import json
 import re
 import sys
@@ -284,6 +285,35 @@ def _write_sidecar(asar: Path, entry_path: str, original_fn: bytes, patched: boo
         print(f"    [!] 侧车记录写入失败（不影响补丁）：{e}")
 
 
+def _cleanup_manual_env_overrides() -> None:
+    """插件版 8G 补丁生效后，清理早先手工写入的 ``ZCODE_AGENT_SERVER_*`` 用户环境变量。
+
+    早先手工切 8G 的变通方案在 ``HKCU\Environment`` 写了这三个变量；若不清掉，
+    插件 ``Dl`` 会优先进入 ``ZCODE_AGENT_SERVER_COMMAND`` 显式覆盖分支，拿不到
+    ``storagePreparationEntry``，再次触发「无法完成启动准备」弹窗。清理失败不影响补丁本身。
+    """
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0,
+                            winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as key:
+            for name in ("ZCODE_AGENT_SERVER_COMMAND",
+                         "ZCODE_AGENT_SERVER_ARGS_JSON",
+                         "ZCODE_AGENT_SERVER_CWD"):
+                try:
+                    winreg.DeleteValue(key, name)
+                    print(f"  [-] 已清理手工环境变量 {name}，后续由插件统一托管 8G 内存")
+                except FileNotFoundError:
+                    pass
+        res = ctypes.c_ulong()
+        ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "Environment", 0x0002, 5000, ctypes.byref(res))
+    except Exception as e:
+        print(f"  [~] 清理手工环境变量时跳过：{type(e).__name__}: {e}")
+
+
+
 def process_agent_heap(asar: Path, check_only: bool, revert: bool, *,
                        dry_run: bool = False, zp=None) -> bool:
     """``zcode_patcher`` 补丁入口：检查 / 应用 / 还原 Agent 独立 Node 8G 内存堆补丁。
@@ -319,6 +349,8 @@ def process_agent_heap(asar: Path, check_only: bool, revert: bool, *,
 
     target_fn = stock_fn if revert else patched_fn
     if current_fn == target_fn:
+        if not revert:
+            _cleanup_manual_env_overrides()
         print(f"  [✓] {asar.name} | Agent 独立 Node 8G 内存堆已是目标状态（幂等跳过）")
         return True
     if dry_run:
@@ -338,6 +370,8 @@ def process_agent_heap(asar: Path, check_only: bool, revert: bool, *,
     ok = bool(verify) and verify[1][verify[2]:verify[3]] == target_fn
     _write_sidecar(asar, entry_path, stock_fn, not revert)
     if ok:
+        if not revert:
+            _cleanup_manual_env_overrides()
         print(f"  [✓] {asar.name} | 已{'还原原版' if revert else '打入 Agent 独立 Node 8G 内存堆'}"
               f"（需完全退出并重启客户端生效）")
     else:
