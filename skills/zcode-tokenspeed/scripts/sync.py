@@ -115,16 +115,105 @@ def _invocation() -> str:
 def spawn_detached(extra_args: list) -> bool:
     """把本脚本以后台进程方式再起一份，立刻返回（不等待、不阻塞会话启动）。
 
-    必须经 :mod:`watchdog_launch`：钩子里的子进程挂在 ZCode 的 Job 对象上，ZCode 退出时
-    会被整树清掉（连异常栈都留不下）。Windows 上改由任务计划程序托管才能活到退出之后。
+    这里只拉起一个脱离控制台的后台转发进程（``--launch-detach``）就立即返回，
+    真正的任务计划程序注册（内部要同步等 PowerShell 与任务计划服务，实测冷启动或多实例
+    并发时可卡 10 秒以上）放到后台转发进程里执行。后台转发进程再把实际 worker 交给
+    任务计划程序托管（父进程变成 svchost，ZCode 退出时 Job 对象清理杀不到它）。
+    标准输入输出全部接到 DEVNULL，避免孙进程继承钩子 stdout 管道导致宿主等 EOF。
     """
     try:
-        mode = launch_bg(Path(__file__).resolve(), extra_args, HERE)
-        log(f"后台进程已启动（{mode}）")
+        kwargs = dict(
+            cwd=str(HERE),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True,
+        )
+        if os.name == "nt":
+            # 0x08000008: DETACHED_PROCESS | CREATE_NO_WINDOW，不弹黑框也不继承控制台
+            kwargs["creationflags"] = 0x08000000 | 0x00000008
+        else:
+            kwargs["start_new_session"] = True
+        subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), "--launch-detach"],
+            **kwargs,
+        )  # no-window-ok: kwargs 在 Windows 下已含 DETACHED_PROCESS | CREATE_NO_WINDOW
+        log("后台转发进程已拉起（钩子立即返回）")
         return True
     except Exception as exc:
-        log(f"后台启动失败: {exc!r}")
+        log(f"后台转发进程拉起失败: {exc!r}")
         return False
+
+
+def _acquire_launch_lock() -> bool:
+    """非阻塞单实例锁：多会话/多子代理并发触发钩子时只放一个后台同步去注册计划任务。
+
+    锁文件超过 300 秒视为持有进程已异常退出（残留死锁），自动回收。
+    """
+    lock_path = HERE / "_sync_launch.lock"
+    try:
+        if lock_path.exists() and time.time() - lock_path.stat().st_mtime > 300:
+            lock_path.unlink(missing_ok=True)
+        fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        os.write(fd, str(os.getpid()).encode("ascii"))
+        os.close(fd)
+        return True
+    except OSError:
+        return False
+
+
+def _release_launch_lock() -> None:
+    try:
+        (HERE / "_sync_launch.lock").unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def launch_in_background() -> None:
+    """后台转发进程主体（``--launch-detach``）：在钩子之外完成计划任务注册与兜底。"""
+    if not _acquire_launch_lock():
+        log("已有后台同步转发在进行，本次跳过重复注册")
+        return
+    try:
+        # 升级/首次检测会解析 app.asar（实测 ~3.3 秒），必须放在后台进程里做；
+        # 需要弹提示时写 _pending_notice.json，由后续任意一次钩子零开销投递。
+        try:
+            notify, is_up, ver = detect_upgrade_or_first_run()
+            if notify:
+                (HERE / "_pending_notice.json").write_text(
+                    json.dumps({"is_upgrade": is_up, "version": ver}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+        except Exception as exc:
+            log(f"后台升级检测异常: {exc!r}")
+
+        script = Path(__file__).resolve()
+        try:
+            mode = launch_bg(script, ["--worker", "--from-hook"], HERE)
+            log(f"后台进程已启动（{mode}）")
+            return
+        except Exception as exc:
+            log(f"计划任务托管启动失败，退回普通 detached: {exc!r}")
+        # 第二重兜底：不依赖计划任务，直接拉起脱离控制台的 --worker 子进程
+        try:
+            kwargs = dict(
+                cwd=str(HERE),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                close_fds=True,
+            )
+            if os.name == "nt":
+                kwargs["creationflags"] = 0x08000000 | 0x00000008
+            else:
+                kwargs["start_new_session"] = True
+            subprocess.Popen(
+                [sys.executable, str(script), "--worker", "--from-hook"], **kwargs
+            )  # no-window-ok: kwargs 在 Windows 下已含 DETACHED_PROCESS | CREATE_NO_WINDOW
+            log("后台进程已启动（detached 直接拉起）")
+            return
+        except Exception as exc:
+            log(f"detached 直接拉起也失败，在后台进程内前台完成同步: {exc!r}")
+        # 最后兜底仍在后台转发进程里执行，绝不回到钩子里阻塞会话启动
+        beat(run_sync(echo=False))
+    finally:
+        _release_launch_lock()
 
 
 def _is_our_key(key) -> bool:
@@ -743,6 +832,10 @@ def main() -> None:
     """入口分流：钩子只负责「登记心跳 + 后台化」，干活交给 --worker 子进程。"""
     argv = sys.argv[1:]
 
+    if "--launch-detach" in argv:
+        launch_in_background()
+        return
+
     if "--worker" in argv:
         beat("后台同步已启动")
         beat(run_sync(echo=False))
@@ -751,9 +844,15 @@ def main() -> None:
     if "--detach" in argv:
         # 钩子模式：先留下心跳（哪怕后台起不来也证明钩子跑过），再立刻返回
         beat("已启动（后台同步）")
-        notify, is_up, ver = detect_upgrade_or_first_run()
-        if notify:
-            emit_notice(is_upgrade=is_up, version=ver)
+        # 不在钩子里打开 app.asar：只消费后台已生成好的提示文件（不存在时零成本返回）
+        pending = HERE / "_pending_notice.json"
+        try:
+            if pending.exists():
+                info = json.loads(pending.read_text(encoding="utf-8"))
+                pending.unlink(missing_ok=True)
+                emit_notice(is_upgrade=bool(info.get("is_upgrade")), version=str(info.get("version", "")))
+        except Exception as exc:
+            log(f"读取待投递提示失败: {exc!r}")
         if not spawn_detached(["--worker", "--from-hook"]):
             beat(run_sync(echo=False))  # 兜底：后台起不来就前台做完
         return
