@@ -76,6 +76,7 @@ PATCHES = [
     ("sidebar_project", ["--sidebar-project"], True),
     ("composer_badge", ["--composer-badge"], True),
     ("session_actions", ["--session-actions"], True),
+    ("agent_heap_8g", ["--agent-heap-8g"], True),
 ]
 
 

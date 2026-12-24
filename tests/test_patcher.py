@@ -2496,7 +2496,8 @@ class TestConsoleEncoding(unittest.TestCase):
         self.assertNotIn("UnicodeEncodeError", out, out[-600:])
         self.assertNotIn("Traceback", out, out[-600:])
         self.assertIn("执行汇总", out)
-        self.assertIn("合计 4 项", out)
+        # 非表步骤 = 原 4 项 + agent_heap_8g（6 个表开关走 _run_table，不进此汇总）
+        self.assertIn("合计 5 项", out)
 
 
 class TestZcodeLogScan(unittest.TestCase):

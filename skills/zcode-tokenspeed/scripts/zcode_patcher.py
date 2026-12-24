@@ -107,7 +107,20 @@ ALL_PATCH_FLAGS = (
     "tps_footer",
     "model_puller",
     "enhance_prompt",
+    "agent_heap_8g",
 ) + TABLE_SWITCH_NAMES
+
+
+def process_agent_heap(asar: Path, check_only: bool, revert: bool,
+                       dry_run: bool = False) -> bool:
+    """宿主 Agent 独立 Node 8G 内存堆补丁（实现见 agent_heap_patch.py）。
+
+    参数与返回约定同其它 ``process_*`` 入口；传入 ``sys.modules[__name__]`` 复用本模块的
+    asar 解析与 ``_repack_asar`` 重打包函数，避免重复 import 执行 ``__main__``。
+    """
+    import agent_heap_patch
+    return agent_heap_patch.process_agent_heap(
+        asar, check_only, revert, dry_run=dry_run, zp=sys.modules[__name__])
 
 
 def _expand_all(args) -> None:
@@ -2486,6 +2499,8 @@ def main() -> int:
     ):
         ap.add_argument("--" + _name.replace("_", "-"), dest=_name,
                         action="store_true", help=_help)
+    ap.add_argument("--agent-heap-8g", dest="agent_heap_8g", action="store_true",
+                    help="宿主 Agent 独立 Node 8G 内存堆（默认 8192MB，保留存储预检，退出后生效）")
     ap.add_argument("--features", action="append", metavar="LIST|all",
                     help="表驱动模式：按开关名应用 renderer 功能（逗号分隔，"
                          "如 ctx_panel,file_open；给 all 等于全部 6 组）。"
@@ -2537,6 +2552,7 @@ def main() -> int:
     table_flags = tuple(getattr(args, n) for n in TABLE_SWITCH_NAMES)
     asar_flags = any((args.usage_chart, args.tps_footer,
                       args.model_puller, args.enhance_prompt,
+                      args.agent_heap_8g,
                       args.features, args.features_check,
                       args.features_revert) + table_flags)
     if not asar_flags:
@@ -2628,6 +2644,9 @@ def main() -> int:
                       dry_run=args.dry_run, version=version)
 
     steps = [
+        (args.agent_heap_8g, "Agent 独立 Node 8G 内存堆",
+         lambda a: process_agent_heap(a, args.check, args.revert,
+                                      dry_run=args.dry_run)),
         (args.usage_chart, "用量页去截断补丁",
          lambda a: process_usage_chart(a, args.check, args.revert, dry_run=args.dry_run)),
         (args.tps_footer, "TPS 统计栏注入",

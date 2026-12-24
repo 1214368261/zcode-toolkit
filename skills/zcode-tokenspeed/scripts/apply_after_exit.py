@@ -151,6 +151,7 @@ PATCH_ARGS = {
     "sidebar_project": ["--sidebar-project"],
     "composer_badge": ["--composer-badge"],
     "session_actions": ["--session-actions"],
+    "agent_heap_8g": ["--agent-heap-8g"],
 }
 # 未收到 --want 时的默认动作（本地计划任务用）：全量 4 项补丁按序全部应用
 DEFAULT_TASKS = [

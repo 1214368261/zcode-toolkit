@@ -1,7 +1,7 @@
 # zcode-tokenspeed · ZCode 客户端原生增强套件
 
 <p align="left">
-  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.8-blue.svg?style=flat-square" alt="Version"></a>
+  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.9-blue.svg?style=flat-square" alt="Version"></a>
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/dependencies-0%20(std%20only)-success.svg?style=flat-square" alt="Dependencies">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square" alt="Platform">
@@ -36,7 +36,7 @@
 
 ---
 
-## 🧩 开关总表（10 个）
+## 🧩 开关总表（11 个）
 
 ### A. 脚本注入类（4）
 
@@ -59,6 +59,12 @@
 | `session_actions` | 会话操作增强 | 消息下方「重试」（只对可重试的最后一条生效）、任务右键「永久删除」（走官方 archive→永久删除链路，二次确认）、**上游中断自动续写**（用户主动中断过则不触发） |
 
 > ⚠️ `session_actions` 里的「永久删除」不可恢复；不想用时关掉该开关即可。
+
+### C. 宿主运行时类（1）
+
+| 开关 | 名称 | 效果 | 风险 |
+|:---|:---|:---|:---|
+| `agent_heap_8g` | Agent 8G 内存堆 | 后台 Agent 默认用 Electron 内置 V8，堆上限硬钳在 4GB，多子代理/长会话易 OOM（退出码 134）自动重启。开启后改用本机独立 `node`（≥20）并加 `--max-old-space-size=8192`（可用环境变量 `ZCODE_AGENT_HEAP_MB` 调 1024~32768），保留 `supportsStorageStartup` 存储预检与 `ZCODE_AGENT_SERVER_COMMAND` 显式覆盖；找不到独立 Node 自动回退原生模式。退出后由看护写入，重启生效 | 低 |
 
 ### 表驱动的 21 个功能点（工程视角）
 
@@ -185,6 +191,10 @@ python -c "import pathlib,subprocess,sys; p=next(pathlib.Path.home().glob('.zcod
 ---
 
 ## 📈 版本记录
+
+### 0.7.9（宿主 8G 内存堆 + SessionStart 钩子极速返回）
+- **新增开关 `agent_heap_8g`（默认开启）**：突破 Electron 内置 V8 4GB 硬顶导致的宿主 OOM 自动重启。后台 Agent 默认改用系统独立 `node`（≥20）并注入 `--max-old-space-size=8192`，保留官方存储启动预检与显式环境变量覆盖，缺 Node 自动回退原生模式。精确截取宿主 `Dl` 函数改写，卸载/关闭开关时按动态捕获符号还原官方原版函数体，不依赖固定字节偏移。
+- **修复 SessionStart 钩子拖慢会话恢复**：原 `--detach` 同步经 PowerShell 注册/启动计划任务（多实例互踩常卡 5~20s）且在钩子线程内扫描 389MB `app.asar` 判断升级。现钩子只 `Popen` 脱离父进程立即返回（实测约 50ms），升级检测、计划任务转发、锁与重试全部移入后台转发进程完成，计划任务启动失败时也在后台直接拉起 worker，不再卡钩子。
 
 ### 0.7.8（修复网站卡片外置打开）
 - 修复 `file_open` 的 `openWith`：网站卡片（如 `127.0.0.1` 预览）点「打开」按钮走系统默认浏览器（有本地 `localPath` 时交系统默认程序）；点卡片其他区域仍走 ZCode 内置浏览器。
