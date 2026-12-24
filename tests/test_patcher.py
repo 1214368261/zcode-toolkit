@@ -1435,7 +1435,9 @@ class TestTpsSidePaneIsolation(unittest.TestCase):
     def test_tps_bar_removes_out_and_shows_session_total_tokens(self):
         """TPS 状态栏必须去除本轮单轮 out，替换为本次会话已使用的总 Token（总用 xx）。"""
         self.assertNotIn('span("out ")', self.src, "即时指标中不得再包含单轮 out 显示")
-        self.assertIn('span("总用 ")', self.src, "会话累计中必须包含会话总用量")
+        # db016c1 起支持右键开关 showOn("total")，空格改为不换行转义 \u00A0
+        self.assertIn('showOn("total")', self.src, "会话总用量必须受右键显示开关控制")
+        self.assertIn(r'span("总用\u00A0")', self.src, "会话累计中必须包含会话总用量")
         self.assertIn('fmtTok(totalTok)', self.src, "总用量必须格式化输出")
 
 
