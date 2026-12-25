@@ -19,7 +19,8 @@ ZCode 桌面端默认用 Electron 自带的 ``process.execPath`` 加 ``ELECTRON_
 1. 保留原生 ``ZCODE_AGENT_SERVER_COMMAND`` 显式覆盖分支（上游语义不变，锚点也保留用于幂等识别）。
 2. 在默认分支 ``r = iE(t) ?? aE(t)`` 拿到原生启动描述后，尝试解析本机独立 ``node.exe``
    （优先 ``ZCODE_AGENT_NODE_BIN``，再依次查 ``PATH``、``NVM_SYMLINK``、``ProgramFiles\\nodejs``，
-   逐个校验真实可执行且主版本号 >= 20，结果缓存在 ``process.__zcodeHeap8gNodeBin`` 只探一次）。
+   逐个校验真实可执行且 ``node:sqlite`` 支持 ``isTransaction`` 属性，结果缓存在
+   ``process.__zcodeHeap8gNodeBin`` 只探一次）。
 3. 找到独立 Node 时，仅替换 ``command`` 与前置 ``--max-old-space-size=<MB>``（MB 可由
    ``ZCODE_AGENT_HEAP_MB`` 覆盖，合法区间 1024~32768，默认 8192），**完整保留**
    ``r.args``、``storagePreparationEntry``、``cwd``，并给 ``Cl(..., presentationSurface)``
@@ -47,7 +48,19 @@ import sys
 from pathlib import Path
 
 #: 补丁版本标记（注释形式嵌入函数体首行）。升级替换逻辑时递增版本号即可让旧版识别为 stale。
-HEAP_MARKER = b"zcode-tokenspeed:heap8g v1"
+HEAP_MARKER = b"zcode-tokenspeed:heap8g v2"
+
+#: 独立 Node 能力探针脚本：ZCode SQLite 迁移器断言 ``db.isTransaction === !!transactionOpen``，
+#: 而 ``isTransaction`` 在 Node v22.14.0 等旧版 ``node:sqlite`` 的 ``DatabaseSync`` 上不存在
+#: （``undefined !== false`` 恒成立，直接抛 ``Migration transaction ownership mismatch`` 使 Agent
+#: 进程启动即退出并被宿主无限重启），因此必须实测该能力而非仅判断版本号 >= 20。
+#: 支持时向 stdout 输出 ``"1"``；缺 ``node:sqlite``、无该属性或探针抛异常时输出 ``"0"``。
+#: 只打开内存库 ``:memory:`` 并立即关闭，不触碰磁盘文件，可通过 ``node --no-warnings -e`` 直接执行。
+_NODE_PROBE_JS = (
+    "try{const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(':memory:');"
+    "const ok='isTransaction' in d;d.close();process.stdout.write(ok?'1':'0')}"
+    "catch(_){process.stdout.write('0')}"
+)
 
 #: 原生 ``Dl`` 锚点，上游显式覆盖环境变量分支的标志子串。
 ANCHOR = b"process.env.ZCODE_AGENT_SERVER_COMMAND?.trim()"
@@ -180,6 +193,7 @@ def build_stock(ids: dict) -> bytes:
 def build_patched(ids: dict) -> bytes:
     """构建带 ``agent_heap_8g`` 标记与独立 Node 大堆解析逻辑的 ``Dl`` 源码。"""
     fn, p = ids["fn"], ids["p"]
+    probe_arg = json.dumps(_NODE_PROBE_JS)
     js = (
         f"function {fn}({p}){{/*" + HEAP_MARKER.decode("ascii") + f"*/"
         f"let e=process.env.ZCODE_AGENT_SERVER_COMMAND?.trim();"
@@ -197,9 +211,9 @@ def build_patched(ids: dict) -> bytes:
         f"if(process.env.NVM_SYMLINK)C.push(process.env.NVM_SYMLINK+sep+exe);"
         f"if(process.env.ProgramFiles&&process.platform===\"win32\")C.push(process.env.ProgramFiles+\"\\\\nodejs\\\\node.exe\");"
         f"for(let c of C){{try{{if(!fs.existsSync(c))continue;"
-        f"let r=cp.spawnSync(c,[\"-e\",\"process.stdout.write(process.versions.node.split('.')[0])\"],"
+        f"let r=cp.spawnSync(c,[\"--no-warnings\",\"-e\",{probe_arg}],"
         f"{{encoding:\"utf8\",timeout:1500,windowsHide:!0}});"
-        f"if(r&&r.status===0&&parseInt(r.stdout,10)>=20)return c}}catch(_){{}}}}"
+        f"if(r&&r.status===0&&String(r.stdout).trim()===\"1\")return c}}catch(_){{}}}}"
         f"return\"\"}}catch(_){{return\"\"}}}})()));"
         f"if(n){{let m=parseInt(process.env.ZCODE_AGENT_HEAP_MB||\"8192\",10);"
         f"if(!(m>=1024&&m<=32768))m=8192;let ev={{...r.env}};delete ev.ELECTRON_RUN_AS_NODE;"

@@ -165,6 +165,73 @@ class TestAgentHeapPatch(unittest.TestCase):
         self.assertEqual(lines["EXPLICIT"], "/custom/agent")
         self.assertEqual(lines["FALLBACK"], "electron-should-be-replaced|1")
 
+    @unittest.skipUnless(shutil.which("node"), "需要本机 node 执行探针脚本验证")
+    def test_node_probe_checks_is_transaction_and_handles_missing_module(self):
+        real = subprocess.run(
+            [shutil.which("node"), "--no-warnings", "-e", ahp._NODE_PROBE_JS],
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+        )
+        self.assertEqual(real.returncode, 0, real.stdout + real.stderr)
+        probe_own = (
+            "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(':memory:');"
+            "process.stdout.write(('isTransaction' in d)?'1':'0');d.close();"
+        )
+        expected = subprocess.run(
+            [shutil.which("node"), "--no-warnings", "-e", probe_own],
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+        ).stdout
+        self.assertEqual(real.stdout.strip(), expected)
+
+        harness_js = (
+            f"const probe={json.dumps(ahp._NODE_PROBE_JS)};"
+            "function run(fakeRequire){let out='';new Function('require','process',probe)("
+            "fakeRequire,{stdout:{write:s=>{out+=String(s)}}});return out.trim();}"
+            "class Modern{constructor(){this.isTransaction=false}close(){}}"
+            "class Legacy{close(){}}"
+            "process.stdout.write(JSON.stringify({"
+            "modern:run(()=>({DatabaseSync:Modern})),"
+            "legacy:run(()=>({DatabaseSync:Legacy})),"
+            "noSqlite:run(()=>{throw new Error('Cannot find module node:sqlite')})"
+            "}));"
+        )
+        r = subprocess.run([shutil.which("node"), "-e", harness_js],
+                           capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        res = json.loads(r.stdout.strip())
+        self.assertEqual(res, {"modern": "1", "legacy": "0", "noSqlite": "0"})
+
+    def test_patched_dl_falls_back_to_electron_when_candidate_lacks_is_transaction(self):
+        patched = ahp.build_patched(STOCK_IDS).decode("utf-8")
+        tmp = Path(self._tmp.name)
+        fake_node = tmp / "old-node" / "node.exe"
+        fake_node.parent.mkdir(parents=True, exist_ok=True)
+        fake_node.write_bytes(b"MZ fake")
+        harness = tmp / "probe-gate.js"
+        harness.write_text(
+            'const vm=require("node:vm");'
+            f'const src={json.dumps(patched)},fakeNode={json.dumps(fake_node.as_posix())};'
+            'function resolve(probeStdout){'
+            '  const realCbm=process.getBuiltinModule.bind(process);'
+            '  const ctx={process:{env:{ZCODE_AGENT_NODE_BIN:fakeNode,PATH:"",NVM_SYMLINK:""},platform:process.platform,'
+            '    getBuiltinModule:(n)=>n==="node:child_process"?{spawnSync:()=>({status:0,stdout:probeStdout})}:realCbm(n)},console:console,'
+            '    iE:()=>({command:"electron-native",args:["zcode.cjs","app-server","--stdio"],env:{ELECTRON_RUN_AS_NODE:"1"}}),'
+            '    aE:()=>null,sE:()=>({command:"electron-native",args:[],env:{ELECTRON_RUN_AS_NODE:"1"}}),'
+            '    Cl:(t)=>t,nE:()=>null};'
+            '  vm.runInNewContext(src,ctx);'
+            '  return vm.runInContext("Dl",ctx)({workspacePath:"/w",presentationSurface:"desktop"});}'
+            'console.log(JSON.stringify({legacy:resolve("0"),modern:resolve("1")}));',
+            encoding="utf-8",
+        )
+        r = subprocess.run([shutil.which("node"), str(harness)], capture_output=True,
+                           text=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        res = json.loads(r.stdout.strip())
+        self.assertEqual(res["legacy"]["command"], "electron-native")
+        self.assertEqual(res["legacy"]["env"]["ELECTRON_RUN_AS_NODE"], "1")
+        self.assertEqual(res["modern"]["command"], fake_node.as_posix())
+        self.assertIn("--max-old-space-size=8192", res["modern"]["args"])
+        self.assertNotIn("ELECTRON_RUN_AS_NODE", res["modern"]["env"])
+
 
 
 

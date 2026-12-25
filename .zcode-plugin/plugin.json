@@ -1,6 +1,6 @@
 {
   "name": "zcode-tokenspeed",
-  "version": "0.7.9",
+  "version": "0.7.10",
   "description": "ZCode 桌面客户端全方位原生体验增强套件：TPS 实时状态栏、提示词多模型智能润色、用量图表去截断与设置页模型拉取。内置客户端升级自动感知与无感自愈看护，全量幂等、安全可还原，支持按需逐项开关。",
   "author": {
     "name": "c80361619"
@@ -71,7 +71,7 @@
     "agent_heap_8g": {
       "type": "boolean",
       "title": "Agent 8G 内存堆（防宿主 OOM 重启）",
-      "description": "让后台 Agent 改用本机独立 Node（>=20）并加 --max-old-space-size=8192（默认 8G，可用环境变量 ZCODE_AGENT_HEAP_MB 调整 1024~32768），突破 Electron 内置 V8 的 4GB 硬顶导致的堆溢出重启。保留官方存储预检与 ZCODE_AGENT_SERVER_COMMAND 显式覆盖，找不到独立 Node 自动回退原生模式。退出 ZCode 后由看护写入，重启生效。",
+      "description": "让后台 Agent 改用本机独立 Node（实测支持 node:sqlite 的 isTransaction）并加 --max-old-space-size=8192（默认 8G，可用环境变量 ZCODE_AGENT_HEAP_MB 调整 1024~32768），突破 Electron 内置 V8 的 4GB 硬顶导致的堆溢出重启。保留官方存储预检与 ZCODE_AGENT_SERVER_COMMAND 显式覆盖，找不到兼容的独立 Node 自动回退原生模式。退出 ZCode 后由看护写入，重启生效。",
       "default": true
     }
   }

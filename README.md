@@ -1,7 +1,7 @@
 # zcode-tokenspeed · ZCode 客户端原生增强套件
 
 <p align="left">
-  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.9-blue.svg?style=flat-square" alt="Version"></a>
+  <a href="https://github.com/1214368261/zcode-toolkit/releases"><img src="https://img.shields.io/badge/version-0.7.10-blue.svg?style=flat-square" alt="Version"></a>
   <img src="https://img.shields.io/badge/python-3.10+-3776AB.svg?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/dependencies-0%20(std%20only)-success.svg?style=flat-square" alt="Dependencies">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg?style=flat-square" alt="Platform">
@@ -191,6 +191,10 @@ python -c "import pathlib,subprocess,sys; p=next(pathlib.Path.home().glob('.zcod
 ---
 
 ## 📈 版本记录
+
+### 0.7.10（修复 8G 内存堆独立 Node 探针误选旧版 Node）
+- **修复后台 Agent 启动即崩（`Migration transaction ownership mismatch`）**：`agent_heap_8g` 原探针只检查 `node` 主版本号 `>=20`，在 nvm 等环境 PATH 指向旧版 Node（如 v22.14.0，`DatabaseSync` 尚无 `isTransaction`）时，会用它启动后台 Agent，导致 SQLite 迁移所有权断言失败、进程退出并被宿主无限重启。
+- 探针改为实测 `DatabaseSync` 是否支持 `isTransaction`（内存库探针，不读写磁盘），跳过不兼容的候选；全部不兼容时回退官方 Electron 运行时。`HEAP_MARKER` 升级至 `v2`，已打旧版补丁的客户端退出重启后会自动重打新探针。
 
 ### 0.7.9（宿主 8G 内存堆 + SessionStart 钩子极速返回）
 - **新增开关 `agent_heap_8g`（默认开启）**：突破 Electron 内置 V8 4GB 硬顶导致的宿主 OOM 自动重启。后台 Agent 默认改用系统独立 `node`（≥20）并注入 `--max-old-space-size=8192`，保留官方存储启动预检与显式环境变量覆盖，缺 Node 自动回退原生模式。精确截取宿主 `Dl` 函数改写，卸载/关闭开关时按动态捕获符号还原官方原版函数体，不依赖固定字节偏移。
